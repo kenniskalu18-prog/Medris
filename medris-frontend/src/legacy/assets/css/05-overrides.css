@@ -11272,3 +11272,8 @@ html:root:root:root:root body #app#app .vr-page-head .vr-cta,html:root:root:root
 html:root:root:root body #app#app .vrq-empty .lv-origami{display:block;margin:0 auto;color:var(--text,#111);animation:sfCraneFloat 4.5s ease-in-out infinite}
 /* coming back to Home shows it at once: no blank moment */
 html:root:root:root body.lv-home-settle #app,html:root:root:root body.lv-home-in #app{opacity:1!important;animation:none!important}
+/* request form: the Post request button sits just above the bottom bar, no big gap */
+html:root:root:root body #app#app .rqf{padding-bottom:.4rem!important}
+html:root:root:root body[data-view="requestEquipment"] #app#app{padding-bottom:.4rem!important}
+html:root:root:root body #app#app .rqf-main{display:flex;flex-direction:column;min-height:calc(100dvh - 11.6rem)}
+html:root:root:root body #app#app .rqf-main #postEquipmentRequestBtn{margin-top:auto!important;position:sticky;bottom:4.4rem;z-index:5}
