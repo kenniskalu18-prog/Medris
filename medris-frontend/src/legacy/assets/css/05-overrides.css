@@ -11266,3 +11266,9 @@ html:root:root:root body #app#app .lr-stars .star-rating i.lr-star{font-family:s
 html:root:root:root:root body #app#app .lr-page .lr-back{color:var(--text-muted,#6b7280)!important;-webkit-text-fill-color:var(--text-muted,#6b7280)!important}
 html:root:root:root body #app#app .lr-page{padding-top:2rem}
 html:root:root:root body #app#app .lr-head{margin-top:0}
+/* ---- requests: plain titles, green action, origami empty ---- */
+html:root:root:root body #app#app .rq-ic,html:root:root:root body #app#app .vrq-ic{display:none!important}
+html:root:root:root:root body #app#app .vr-page-head .vr-cta,html:root:root:root:root body #app#app .vendor-requests-page .vr-cta{background:#12a35f!important;background-image:none!important;border-color:#12a35f!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:0 10px 22px -10px rgba(18,163,95,.6)!important}
+html:root:root:root body #app#app .vrq-empty .lv-origami{display:block;margin:0 auto;color:var(--text,#111);animation:sfCraneFloat 4.5s ease-in-out infinite}
+/* coming back to Home shows it at once: no blank moment */
+html:root:root:root body.lv-home-settle #app,html:root:root:root body.lv-home-in #app{opacity:1!important;animation:none!important}

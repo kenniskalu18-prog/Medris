@@ -5567,15 +5567,15 @@ window.lvAskCancel = async function (orderId) {
   "use strict";
   var BOX = "<svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 22V12'/><path d='M20.27 18.27 22 20'/><path d='M21 10.498V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l.98-.559'/><path d='M3.29 7 12 12l8.71-5'/><path d='m7.5 4.27 8.997 5.148'/><circle cx='18.5' cy='16.5' r='2.5'/></svg>";
   function empty(icon, title, text, btn) {
-    return '<div class="lv3d-empty vrq-empty">' + (typeof lv3dIcon === "function" ? lv3dIcon(icon, 112) : "") + "<strong>" + title + "</strong><span>" + text + "</span>" + (btn || "") + "</div>";
+    return '<div class="lv3d-empty vrq-empty">' + (typeof lvOrigami === "function" ? lvOrigami("plane", 112) : (typeof lv3dIcon === "function" ? lv3dIcon(icon, 112) : "")) + "<strong>" + title + "</strong>" + (text ? "<span>" + text + "</span>" : "") + (btn || "") + "</div>";
   }
   function tidy(html) {
     html = String(html == null ? "" : html);
     if (html.indexOf("vendor-requests-page") < 0 || html.indexOf("vrq-ready") >= 0) return html;
     html = html.replace('<div class="vendor-requests-page">', '<div class="vendor-requests-page vrq-ready">' + (typeof lvPageHero === "function" ? lvPageHero("request") : ""));
-    html = html.replace(/<h2><i class=['"]fa-solid fa-hand['"]><\/i> Requests /, '<h2 class="vrq-title"><span class="rq-ic vrq-ic">' + BOX + '</span><span class="vrq-tt"><b>Requests</b><small>What customers need, and what you asked for.</small></span> ');
+    html = html.replace(/<h2><i class=['"]fa-solid fa-hand['"]><\/i> Requests /, '<h2 class="vrq-title"><span class="vrq-tt"><b>Requests</b></span> ');
     html = html.replace('<i class="fa-solid fa-users"></i> Customer requests', "Customer requests").replace('<i class="fa-solid fa-list-check"></i> My requests', "My requests");
-    html = html.replace('<div class="empty-state">No customer requests to show right now.</div>', empty("requests", "No requests right now", "When a customer asks for something you sell, it shows up here and you get a notification."));
+    html = html.replace('<div class="empty-state">No customer requests to show right now.</div>', empty("requests", "No requests right now", ""));
     html = html.replace('<div class="empty-state">No requests in your sector right now.</div>', empty("requests", "Nothing in your sector yet", "Requests in your sector show up here. You can switch to all requests above."));
     html = html.replace(/<div class="empty-state"><i class="fa-solid fa-list-check"[^>]*><\/i>You haven't posted any requests yet\.<br><button type="button" class="btn btn-sm" style="margin-top:\.7rem;" onclick="navigate\('requestEquipment'\)">Post a request<\/button><\/div>/,
       empty("manage-listings", "You haven't asked for anything yet", "Vendors are customers too. Post what you need and other shops send you offers.", '<button type="button" class="btn lvo-btn" onclick="navigate(\'requestEquipment\')"><i class="fa-solid fa-plus"></i> Post a request</button>'));
