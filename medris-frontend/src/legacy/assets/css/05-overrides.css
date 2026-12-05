@@ -11277,3 +11277,6 @@ html:root:root:root body #app#app .rqf{padding-bottom:.4rem!important}
 html:root:root:root body[data-view="requestEquipment"] #app#app{padding-bottom:.4rem!important}
 html:root:root:root body #app#app .rqf-main{display:flex;flex-direction:column;min-height:calc(100dvh - 11.6rem)}
 html:root:root:root body #app#app .rqf-main #postEquipmentRequestBtn{margin-top:auto!important;position:sticky;bottom:4.4rem;z-index:5}
+/* empty orders: the action matches the origami picture (flat, Levi green) */
+html:root:root:root:root body #app#app .lvo-empty .lvo-btn{background:#12a35f!important;background-image:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;box-shadow:none!important;min-height:2.7rem;padding:0 1.4rem;margin-top:1rem;font-size:.9rem;font-weight:800;gap:.55rem}
+html:root:root:root:root body #app#app .lvo-empty .lvo-btn i{font-size:.85rem}
