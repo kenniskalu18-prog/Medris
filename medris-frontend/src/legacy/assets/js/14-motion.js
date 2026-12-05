@@ -3184,11 +3184,11 @@ window.lvAskCancel = async function (orderId) {
   document.addEventListener("visibilitychange", function () { if (!document.hidden) apply(read()); });
   window.addEventListener("pageshow", function () { apply(read()); });
   // the colour choice lives in the wallet's help sheet (the "?" beside the wallet's name)
-  var NAMES = { "": "Purple", green: "Green", violet: "Violet", ocean: "Ocean", sunset: "Sunset", rose: "Rose", midnight: "Midnight" };
+  var NAMES = { "": "Levi green", green: "Forest green", violet: "Violet", ocean: "Ocean", sunset: "Sunset", rose: "Rose", midnight: "Midnight" };
   window.lvWalletColoursHtml = function () {
     var cur = document.documentElement.getAttribute("data-lvw-theme") || "";
     return '<div class="lvw-colours"><div class="lvw-colours-h">Wallet colour</div><div class="lvw-swatches" role="radiogroup" aria-label="Wallet colour">' +
-      THEMES.map(function (t) { return '<button type="button" role="radio" aria-checked="' + (t === cur) + '" class="lvw-sw lvw-sw-' + (t || "green") + (t === cur ? " on" : "") + '" onclick="lvWalletSetTheme(\'' + t + '\')"><span class="lvw-sw-dot">' + (t === cur ? '<i class="fa-solid fa-check"></i>' : "") + '</span><small>' + NAMES[t] + '</small></button>'; }).join("") +
+      THEMES.map(function (t) { return '<button type="button" role="radio" aria-checked="' + (t === cur) + '" class="lvw-sw lvw-sw-' + (t || "levi") + (t === cur ? " on" : "") + '" onclick="lvWalletSetTheme(\'' + t + '\')"><span class="lvw-sw-dot">' + (t === cur ? '<i class="fa-solid fa-check"></i>' : "") + '</span><small>' + NAMES[t] + '</small></button>'; }).join("") +
       '</div></div>';
   };
   window.lvWalletSetTheme = function (t) {

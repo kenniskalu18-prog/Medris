@@ -1594,7 +1594,7 @@ async function reqPhotosPicked(e){
   if(files.length>room) showToast("You can add up to 4 photos.","info");
   reqPhotosPaint(); reqDraftSave();
 }
-function reqPhotoRemove(i){ var p=(window.__reqPhotos||[]).splice(i,1)[0]; if(p) try{URL.revokeObjectURL(p.url);}catch(_){} reqPhotosPaint(); reqDraftSave(); }
+function reqPhotoRemove(i){ var p=(window.__reqPhotos||[]).splice(i,1)[0]; if(p) try{URL.revokeObjectURL(p.url);}catch(_){} (window.__reqDraftPhotos||[]).splice(i,1); reqPhotosPaint(); reqDraftSave(); }
 /* A phone can reload the page while its photo picker is open (the camera / gallery takes the memory), which used to wipe the
    form and drop the person back on the home page. The form and the picked photos are kept for a few minutes so they survive. */
 var REQ_DRAFT_KEY="lv-req-draft";
@@ -1617,6 +1617,7 @@ async function reqDraftRestore(){
   try{ updateRequestFormFields(); }catch(_){}
   if(d.sector){ set("reqSector",d.sector); var sec=(typeof sectors!=="undefined"?sectors:[]).find(function(x){return String(x.id)===String(d.sector);}); var sl=document.getElementById("reqSectorLabel"); if(sl&&sec) sl.textContent=sec.name; try{ updateRequestCategoryOptions(); }catch(_){} }
   if(d.category){ set("reqCategory",d.category); var cat=(window.__categories||[]).find(function(x){return String(x.id)===String(d.category);}); var cl=document.getElementById("reqCategoryLabel"); if(cl&&cat) cl.textContent=cat.name; }
+  if((window.__reqPhotos||[]).length){ reqPhotosPaint(); return; }
   window.__reqDraftPhotos=[];
   for(var i=0;i<(d.photos||[]).length&&i<4;i++){
     try{ var blob=await (await fetch(d.photos[i])).blob(); var f=new File([blob],"photo-"+i+".jpg",{type:blob.type||"image/jpeg"}); window.__reqPhotos.push({file:f,url:URL.createObjectURL(f)}); window.__reqDraftPhotos.push(d.photos[i]); }catch(_){}

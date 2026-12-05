@@ -11280,3 +11280,11 @@ html:root:root:root body #app#app .rqf-main #postEquipmentRequestBtn{margin-top:
 /* empty orders: the action matches the origami picture (flat, Levi green) */
 html:root:root:root:root body #app#app .lvo-empty .lvo-btn{background:#12a35f!important;background-image:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;box-shadow:none!important;min-height:2.7rem;padding:0 1.4rem;margin-top:1rem;font-size:.9rem;font-weight:800;gap:.55rem}
 html:root:root:root:root body #app#app .lvo-empty .lvo-btn i{font-size:.85rem}
+/* ---- wallet: Levi green by default, Forest green as the other green ---- */
+html:not([data-lvw-theme]) body .lvw-card,html[data-lvw-theme=""] body .lvw-card{background:radial-gradient(120% 120% at 100% 0%,rgba(255,255,255,.16),transparent 55%),linear-gradient(135deg,#17b978,#0b7a4d)!important}
+html:not([data-lvw-theme]){--lvw-a:#0b7a4d;--lvw-b:#12a35f;--lvw-c:#17b978;--lvw-g:#17b978}
+.lvw-sw-levi .lvw-sw-dot{background:linear-gradient(135deg,#17b978,#0b7a4d)}
+html[data-lvw-theme="green"] body .lvw-card{background:radial-gradient(120% 120% at 100% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(135deg,#052e22,#0b6b4a 60%,#139a6a)!important}
+.lvw-sw-green .lvw-sw-dot{background:linear-gradient(135deg,#052e22,#139a6a)!important}
+/* request photo strip: no jump between the empty box and the thumbnails */
+html:root:root:root body #app .rqf .rqf-photos #reqPhotoBox{min-height:5.6rem}
