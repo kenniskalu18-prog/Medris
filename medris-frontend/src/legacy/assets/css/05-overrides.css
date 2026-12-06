@@ -11492,3 +11492,12 @@ html[data-levro-motion="calm"]:root:root:root:root:root:root body .lvw-card.lvw3
 html:root:root:root body .ve-row .ve-row-ico{background:none!important;box-shadow:none!important;border-radius:0;width:2rem;height:2rem;font-size:1.2rem;color:var(--text,#111)!important}
 html:root:root:root body .ve-row .ve-row-ico i{color:inherit!important}
 html:root:root:root body[data-view="vendorEditProfile"] #app .dash-actions .quick-action-icon,html:root:root:root body[data-view="vendorEditProfile"] #app .dash-actions .quick-action-icon i{color:var(--text,#111)!important}
+
+/* ===== Sign-in / onboarding: true black (not dark green), and no floating cart/bag chips around the character ===== */
+#loginModal.lv-auth .lv-auth-art .lv-chip{display:none!important}
+html[data-splash="dark"] .lv-onb,html[data-splash="dark"] #loginModal.lv-auth,html[data-splash="auto"] .lv-onb,html[data-splash="auto"] #loginModal.lv-auth{background:#000!important}
+html[data-splash="dark"] #loginModal.lv-auth .modal-content,html[data-splash="auto"] #loginModal.lv-auth .modal-content{background:transparent!important}
+html[data-splash="dark"] #loginModal.lv-auth :is(input,select,textarea),html[data-splash="auto"] #loginModal.lv-auth :is(input,select,textarea){background:#0b0b0b!important;border-color:#222!important}
+html[data-splash="dark"] #loginModal.lv-auth :is(.lv-card,.lv-field,.lv-form,.lv-social,.lv-oauth,.lv-btn-alt,.lv-ghost,.google-auth-btn),html[data-splash="auto"] #loginModal.lv-auth :is(.lv-card,.lv-field,.lv-form,.lv-social,.lv-oauth,.lv-btn-alt,.lv-ghost,.google-auth-btn){background:#0b0b0b!important;border-color:#222!important}
+html[data-splash="dark"]{--lv-line:#222}
+html[data-splash="dark"] .lv-bgfx i,html[data-splash="auto"] .lv-bgfx i{border-color:rgba(63,185,127,.10);background:rgba(63,185,127,.04)}
