@@ -2,18 +2,20 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDatabase, type TestDatabase } from "./support/test-db.js";
 import { seedUser } from "./support/fixtures.js";
 
-/** Migration 0066: a business account (made by "Add business") may share its owner's phone number; nobody else may. */
-describe("business accounts share the owner's phone number (migration 0066)", () => {
+/** Migrations 0066 and 0083: any number of accounts, business or not, may use the same phone number. */
+describe("accounts can share a phone number (migrations 0066 and 0083)", () => {
   let db: TestDatabase;
   beforeAll(async () => { db = await createTestDatabase(); });
   afterAll(async () => db.close());
 
   const setPhone = (id: string, phone: string) => db.query(`update public.users set phone = $2 where id = $1`, [id, phone]);
 
-  it("two ordinary accounts still cannot share a phone number", async () => {
+  it("two ordinary accounts can share a phone number", async () => {
     const a = await seedUser(db, { phone: "08011110001" });
     const b = await seedUser(db, { phone: null });
-    await expect(setPhone(b.id, "08011110001")).rejects.toThrow(/users_phone_key|duplicate key/);
+    await setPhone(b.id, "08011110001");
+    const rows = await db.query<{ n: string }>(`select count(*)::text as n from public.users where phone = '08011110001'`);
+    expect(rows[0]!.n).toBe("2");
     expect(a.id).not.toBe(b.id);
   });
 
@@ -31,14 +33,14 @@ describe("business accounts share the owner's phone number (migration 0066)", ()
     expect(rows[0]!.n).toBe("3");
   });
 
-  it("an ordinary account still cannot take a number a business account is using", async () => {
+  it("an ordinary account can also take a number a business account is using", async () => {
     const owner = await seedUser(db, { phone: "08033330003" });
     const biz = await seedUser(db, { phone: null });
     await db.query(`insert into public.business_links (business_user_id, owner_id) values ($1, $2)`, [biz.id, owner.id]);
     await db.query(`update public.users set is_business_account = true where id = $1`, [biz.id]);
     await setPhone(biz.id, "08033330003");
     const stranger = await seedUser(db, { phone: null });
-    await expect(setPhone(stranger.id, "08033330003")).rejects.toThrow(/users_phone_key|duplicate key/);
+    await setPhone(stranger.id, "08033330003");
   });
 
   it("a signed-in person cannot switch the business flag on for themselves", async () => {
@@ -54,7 +56,7 @@ describe("business accounts share the owner's phone number (migration 0066)", ()
       await client.query(`select set_config('request.jwt.claims', '', false), set_config('request.jwt.claim.sub', '', false)`);
       release();
     }
-    await expect(setPhone(user.id, "08044440004")).rejects.toThrow(/users_phone_key|duplicate key/);
+    await setPhone(user.id, "08044440004");
     expect(owner.id).not.toBe(user.id);
   });
 });

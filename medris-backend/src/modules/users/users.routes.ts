@@ -38,7 +38,7 @@ export const updateProfile = defineRoute({
   summary: "Change one's profile",
   description:
     "Replaces the app's updates of public.users: name, phone, city, address, photo, Levi data consent, school. Only these fields " +
-    "(the table allowed every column - BASELINE_FINDINGS S9). A phone already used by another account: 409.",
+    "(the table allowed every column - BASELINE_FINDINGS S9). A phone number may be shared by any number of accounts.",
   security: signedIn,
   middleware: [requireUser, profileLimit] as const,
   request: {

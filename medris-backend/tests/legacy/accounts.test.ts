@@ -115,7 +115,7 @@ describe("account actions (/api/delete-account)", () => {
     expect(await owed.json()).toEqual({ error: "You have ₦1,500 in unsettled commission. Clear it before deleting your vendor account." });
   });
 
-  it("registers through Supabase Auth and fills a missing profile; refuses a used phone", async () => {
+  it("registers through Supabase Auth and fills a missing profile; a used phone number is allowed", async () => {
     const newId = uuid();
     // Supabase Auth creates the user; its sign-up triggers then create the profile row.
     const createAuthUser = async (body: string | undefined) => {
@@ -148,8 +148,12 @@ describe("account actions (/api/delete-account)", () => {
     expect(row).toEqual({ role: "buyer", has_password: true });
     expect(await db.query(`select code from public.referrals where referred_user_id = $1`, [newId])).toEqual([{ code: "AB12" }]);
 
+    // The same number on a second account is fine. Without an email, though, the private sign-in made from the number is
+    // already taken, so the person is asked for an email (a plain 409 with a helpful sentence, never "number already exists").
+    stubFetch([{ method: "POST", match: "/auth/v1/admin/users", status: 422, json: { msg: "A user with this email address has already been registered" } }]);
     const again = await app.fetch(jsonRequest("/api/register", { action: "register", name: "Bola", phone: "0803 555 0000", password: "longenough", role: "buyer" }));
     expect(again.status).toBe(409);
+    expect(JSON.stringify(await again.json())).toMatch(/add an email address/);
   });
 
   it("validates registration input with the original messages", async () => {

@@ -89,9 +89,7 @@ export async function registerAccount(body: Record<string, unknown>): Promise<Se
   const authAdmin = SupabaseAuthAdmin.fromEnv();
   const data = getDataContext();
 
-  if (await publicUserBy("phone", cleanPhone)) {
-    return { status: 409, body: { error: "An account with that phone number already exists. Please log in instead." } };
-  }
+  // A phone number may be used on any number of accounts (migration 0083), so there is no "number already exists" check.
   if (cleanEmail) {
     const existingProfile = await publicUserBy("email", cleanEmail);
     const existingAuth = await authAdmin.findUserByEmail(cleanEmail);
@@ -121,7 +119,14 @@ export async function registerAccount(body: Record<string, unknown>): Promise<Se
     });
     userId = String(created.id);
   } catch (err) {
-    if (err instanceof SupabaseAuthError) return { status: err.status || 400, body: { error: err.message } };
+    if (err instanceof SupabaseAuthError) {
+      // A phone-only account signs in with a private address made from its number, and one number can only have one such
+      // sign-in. The number itself can still be shared: a second account just needs an email to sign in with.
+      if (!cleanEmail && /already|registered|exists/i.test(err.message)) {
+        return { status: 409, body: { error: "This phone number already signs in to another Levromart account. You can still use it here: add an email address to this account and sign in with that email." } };
+      }
+      return { status: err.status || 400, body: { error: err.message } };
+    }
     throw err;
   }
 

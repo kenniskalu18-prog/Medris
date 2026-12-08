@@ -227,8 +227,10 @@ async function saveRequiredBuyerPhone() {
 // A plain sentence instead of the database's wording ("duplicate key value violates unique constraint ...").
 function lvFriendlyPhoneError(e) {
   const m = String((e && e.message) || e || "");
-  if ((e && e.code === "23505") || /duplicate key|users_phone_key|unique constraint|already (registered|exists)/i.test(m))
-    return "This phone number is already registered on another Levromart account. Use a different number, or sign in to the account that has it.";
+  // Phone numbers can be shared by any number of accounts, so a "number already used" message should no longer appear;
+  // if an older database still sends one, show a calm line instead of the technical text.
+  if ((e && e.code === "23505") || /duplicate key|users_phone_key|unique constraint/i.test(m))
+    return "We could not save that number right now. Please try again in a moment.";
   return m || "Could not save your phone number. Please try again.";
 }
 // "I'll do it later": the box closes for now and comes back every 10 minutes and every time the app is opened, until a number is saved.

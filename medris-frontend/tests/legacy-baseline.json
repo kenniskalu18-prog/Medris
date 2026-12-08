@@ -1,13 +1,13 @@
 {
   "description": "SHA-256 of every legacy file the build emits (production .env). Recorded from the live files of commit 42c4105, so the refactor is byte-for-byte identical. Update only for an intentional legacy change: npm run legacy:rebaseline -w medris-frontend",
   "files": {
-    "index.html": "b4ad861190ade589c9c69f2ab9204e5868abeb2c5aecb45cfae8ff77ebd3b160",
+    "index.html": "1119166219ebb4956c0a27565aed3556949f371cf4183336287835e9df45577d",
     "assets/css/01-base.css": "fa40558c85cc2cd70b4030d5ed03f2d121a03dbba73e5f2a449bf71958abc25a",
     "assets/css/02-components.css": "2ff40d3c9a76bdc2a888f5b995c7f8dc4b62eed3a6d65d1b4a1ece99896f82a2",
     "assets/css/03-pages.css": "d8a758e9bbf89fe865747a819a7b261df5a283809fb259b9955cb9a5869a7894",
     "assets/css/04-shell.css": "731d774fc8f3fc91962897064c5f5fbb720d4b9ab9aebd2055ff2c274b2a8e9d",
     "assets/css/05-overrides.css": "27e0bbcbe3a5a98d6cdfed2e31d596f6bc28c226c59a87770387b38995e7a018",
-    "assets/js/01-app.js": "c6a116e813bd023763efb20cc640167de59cd3b6cb0aaf2113b538462f693ac8",
+    "assets/js/01-app.js": "05f7116e3e835847a34d87d258b38e035b31586abb4f807bc7319b5e84b52f3a",
     "assets/js/02-levromart-legal-consent-final-js.js": "720a8f4753d379bad17e3eb85950afb753a32720694ab79097a84d28f83cb76b",
     "assets/js/03-levromart-2026-09-09-vendor-logic-fixes.js": "f82acf1a01c06b57f28780c2b1b570f38a87ea0f33259d471c2b1fb60f5be880",
     "assets/js/04-levromart-vendor-location-auto-script.js": "8ad4c70934c78c99e5de9b9dbe3b0990c2ae79f4bb7f84bdf889ee5e042b5cdd",
@@ -22,6 +22,6 @@
     "assets/js/13-face-verify.js": "dede31602fd1d55a492f74d83804abe1dfc2b50a8da18b1fc039080bbd98cc96",
     "assets/js/14-motion.js": "9e8a17aa4200131799bccd1a2d0048b427743738bc84e45ebbbe12be2abe2212",
     "assets/js/15-autosave.js": "8e2bfd6570edb21f584bfa2a2ff848f34c173beb09e5e7dd9b622555c69b5582",
-    "sw.js": "b0974763f39b1093b57565cf5a22ac37774372261177733f1d03b994df6e1483"
+    "sw.js": "a6223704ddd4e31c8344fbef090f522e6dd2393904754852e064abb5c63111a4"
   }
 }
