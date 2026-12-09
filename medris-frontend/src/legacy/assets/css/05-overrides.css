@@ -11780,3 +11780,6 @@ body:has(#resetPasswordModal:not(.hidden)) .lvs-hi{display:none!important}
 .adm-rw-card{border:1px solid var(--border,#d9e0e8);border-radius:14px;padding:.9rem;margin-bottom:.7rem;display:flex;flex-direction:column;gap:.4rem}
 .adm-rw-card.off{opacity:.6}.adm-rw-top{display:flex;justify-content:space-between;gap:.5rem}
 .adm-rw-tasks{margin:.2rem 0 .4rem 1.1rem;padding:0;font-size:.88rem}.adm-rw-empty{color:var(--text-muted,#667)}
+html:root:root:root body #app .adm-rw-form .adm-rw-chk{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:.6rem!important;padding:.4rem 0!important;font-weight:400!important}
+html:root:root:root body #app .adm-rw-form .adm-rw-chk input[type=checkbox]{flex:none!important;width:1.2rem!important;height:1.2rem!important;min-width:0!important;margin:0!important;padding:0!important;position:static!important}
+html:root:root:root body #app .adm-rw-form fieldset{padding:.6rem .8rem}
