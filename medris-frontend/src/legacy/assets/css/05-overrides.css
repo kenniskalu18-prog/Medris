@@ -11767,3 +11767,16 @@ html:root[data-theme="dark"] #resetPasswordModal.rp-page{--rp-bg:#0a0e0c;--rp-ca
 #resetPasswordModal .rp-note i{color:var(--rp-g);margin-right:.3rem}
 #resetPasswordModal .rp-back{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:12px!important}
 body:has(#resetPasswordModal:not(.hidden)) .lvs-hi{display:none!important}
+/* admin Rewards */
+.adm-rw{padding:1rem;max-width:640px;margin:0 auto}
+.adm-rw h2{margin:.2rem 0}.adm-rw-sub{color:var(--text-muted,#667);font-size:.9rem;margin:0 0 1rem}
+.adm-rw-form{display:flex;flex-direction:column;gap:.7rem;padding:1rem;border:1px solid var(--border,#d9e0e8);border-radius:14px;margin-bottom:1.2rem}
+.adm-rw-form label{display:flex;flex-direction:column;gap:.25rem;font-size:.85rem;font-weight:600}
+.adm-rw-form input:not([type=checkbox]){padding:.6rem .7rem;border:1px solid var(--border,#cfd8e3);border-radius:10px;font:inherit;font-weight:400}
+.adm-rw-form fieldset{border:1px solid var(--border,#d9e0e8);border-radius:10px}
+.adm-rw-chk{flex-direction:row!important;align-items:center;gap:.5rem!important;font-weight:400!important;padding:.25rem 0}
+.adm-rw-prods{display:flex;flex-direction:column;gap:.3rem}.adm-rw-prods button{text-align:left;padding:.55rem .7rem;border:1px solid var(--border,#d9e0e8);border-radius:10px;background:transparent;font:inherit;color:inherit}
+.adm-rw-prods small,.adm-rw-card small{color:var(--text-muted,#667)}
+.adm-rw-card{border:1px solid var(--border,#d9e0e8);border-radius:14px;padding:.9rem;margin-bottom:.7rem;display:flex;flex-direction:column;gap:.4rem}
+.adm-rw-card.off{opacity:.6}.adm-rw-top{display:flex;justify-content:space-between;gap:.5rem}
+.adm-rw-tasks{margin:.2rem 0 .4rem 1.1rem;padding:0;font-size:.88rem}.adm-rw-empty{color:var(--text-muted,#667)}
