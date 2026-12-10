@@ -11776,3 +11776,19 @@ html:root body .lv-allp h3{margin:0;font-size:1.25rem;font-weight:800;letter-spa
 html:root:root:root:root:root:root:root body #app .search-page-head.lv-sh-fix{position:fixed!important;top:0!important;left:0;right:0;z-index:60!important;background:var(--bg,#f5f7fa)!important;box-shadow:0 6px 18px rgba(0,0,0,.18)!important;padding-bottom:.5rem!important;animation:lvShIn .22s ease-out;transition:transform .25s ease}
 html:root:root:root:root:root:root:root body #app .search-page-head.lv-sh-fix.lv-sh-gone{transform:translateY(-110%)}
 @keyframes lvShIn{from{transform:translateY(-110%)}to{transform:none}}
+/* admin Rewards */
+.adm-rw{padding:1rem;max-width:640px;margin:0 auto}
+.adm-rw h2{margin:.2rem 0}.adm-rw-sub{color:var(--text-muted,#667);font-size:.9rem;margin:0 0 1rem}
+.adm-rw-form{display:flex;flex-direction:column;gap:.7rem;padding:1rem;border:1px solid var(--border,#d9e0e8);border-radius:14px;margin-bottom:1.2rem}
+.adm-rw-form label{display:flex;flex-direction:column;gap:.25rem;font-size:.85rem;font-weight:600}
+.adm-rw-form input:not([type=checkbox]){padding:.6rem .7rem;border:1px solid var(--border,#cfd8e3);border-radius:10px;font:inherit;font-weight:400}
+.adm-rw-form fieldset{border:1px solid var(--border,#d9e0e8);border-radius:10px}
+.adm-rw-chk{flex-direction:row!important;align-items:center;gap:.5rem!important;font-weight:400!important;padding:.25rem 0}
+.adm-rw-prods{display:flex;flex-direction:column;gap:.3rem}.adm-rw-prods button{text-align:left;padding:.55rem .7rem;border:1px solid var(--border,#d9e0e8);border-radius:10px;background:transparent;font:inherit;color:inherit}
+.adm-rw-prods small,.adm-rw-card small{color:var(--text-muted,#667)}
+.adm-rw-card{border:1px solid var(--border,#d9e0e8);border-radius:14px;padding:.9rem;margin-bottom:.7rem;display:flex;flex-direction:column;gap:.4rem}
+.adm-rw-card.off{opacity:.6}.adm-rw-top{display:flex;justify-content:space-between;gap:.5rem}
+.adm-rw-tasks{margin:.2rem 0 .4rem 1.1rem;padding:0;font-size:.88rem}.adm-rw-empty{color:var(--text-muted,#667)}
+html:root:root:root body #app .adm-rw-form .adm-rw-chk{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:.6rem!important;padding:.4rem 0!important;font-weight:400!important}
+html:root:root:root body #app .adm-rw-form .adm-rw-chk input[type=checkbox]{flex:none!important;width:1.2rem!important;height:1.2rem!important;min-width:0!important;margin:0!important;padding:0!important;position:static!important}
+html:root:root:root body #app .adm-rw-form fieldset{padding:.6rem .8rem}

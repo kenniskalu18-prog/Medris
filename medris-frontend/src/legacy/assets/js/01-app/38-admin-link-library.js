@@ -122,7 +122,7 @@ function handleAdminDeepLinkClick(event, href) {
     const routes = new Set([
       "cart","messages","vendorDashboard","vendorProducts","vendorPackages","vendorOrders",
       "vendorEditProfile","vendorRequests","settings","supportRequest","vendors","leaderboard","vendorApply","wishlist",
-      "adminPanel","adminCarousel","adminLinkLibrary","adminInventory","adminPeople","adminFinance","adminCampuses",
+      "adminPanel","adminCarousel","adminLinkLibrary","adminInventory","adminPeople","adminFinance","adminRewards","adminCampuses",
       "adminDisputes","adminSupportRequests","adminFeedback","adminUsers","adminLog",
       "vendorSuggestionsInbox","requestEquipment","buyerOrders","orderHistory","productDetail","packageDetail","storefront"
     ]);

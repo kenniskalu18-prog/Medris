@@ -10747,8 +10747,41 @@ window.lvNoImageHtml = function (seed) {
       '<p class="rw-fine">A coupon is a discount at payment. It has no cash value, cannot be withdrawn, sold or passed to someone else, and belongs to your account only. Only Levromart creates coupons, and they work on Levromart’s own products.</p></div>';
     return h;
   }
+  /* real data (migration 0084): rewards_sync() checks the tasks in the database and switches a coupon on when all are done */
+  function realBody(d) {
+    var coupons = d.coupons || [], f = !!d.following, lock = f ? "" : " rw-locked";
+    var ready = coupons.filter(function (c) { return c.status === "active"; }), earning = coupons.filter(function (c) { return c.status === "earning"; }), gone = coupons.filter(function (c) { return c.status === "expired" || c.status === "used"; });
+    var almost = earning.filter(function (c) { return c.done > 0; }), later = earning.filter(function (c) { return c.done === 0; });
+    function tl(c) { return taskList((c.tasks || []).map(function (t) { return [taskText(t), t.done ? 1 : 0]; })); }
+    function exp(iso) { try { return new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short" }); } catch (_) { return ""; } }
+    var h = '<div id="rwPage" class="rw-page"><div class="lvw-page-head"><button type="button" class="lvw-back" onclick="history.back()" aria-label="Back"><i class="fa-solid fa-arrow-left"></i></button><h2>Rewards</h2></div>' +
+      '<div class="rw-follow' + (f ? " on" : "") + '"><span class="rw-follow-ic"><i class="fa-solid ' + (f ? "fa-circle-check" : "fa-user-plus") + '"></i></span><div><strong>Follow Levromart' + (f ? " ✓" : "") + '</strong><small>' + (f ? "Following. Your coupons can activate." : "Follow us to start earning coupons.") + '</small></div>' +
+      (f || !d.levromart_vendor_id ? "" : '<button type="button" class="rw-btn" onclick="navigate(\'storefront\',{vendorId:\'' + esc(d.levromart_vendor_id) + '\'})">Open shop</button>') + "</div>";
+    if (!coupons.length) h += '<p class="rw-note">No coupons are running right now. Check back soon.</p>';
+    if (ready.length) h += '<h3 class="rw-h">Ready to use</h3>' + ready.map(function (c) {
+      var pr = c.product; return '<div class="rw-card ready"><div class="rw-val">' + money(c.value_naira) + '</div><div class="rw-meta"><strong>' + esc(c.name) + "</strong><small>Expires " + esc(exp(c.expires_at)) + " · " + c.valid_days + " days from when you earned it</small>" +
+        (pr ? "<small>Works on " + esc(pr.name) + (pr.price ? ": " + money(pr.price) + " \u2192 you pay " + money(Math.max(0, pr.price - c.value_naira)) : "") + "</small>" : "") + '</div><button type="button" class="rw-btn ghost" disabled>Soon at checkout</button></div>';
+    }).join("");
+    [["Almost there", almost], ["Still to earn", later]].forEach(function (g) {
+      if (!g[1].length) return;
+      h += '<h3 class="rw-h">' + g[0] + "</h3>" + g[1].map(function (c) { return '<div class="rw-card' + lock + '"><div class="rw-val soft">' + money(c.value_naira) + '</div><div class="rw-meta"><strong>' + esc(c.name) + "</strong><small>" + c.done + " of " + c.total + ' tasks done</small><div class="rw-bar"><i style="width:' + (c.total ? Math.round(c.done / c.total * 100) : 0) + '%"></i></div></div></div>' + tl(c); }).join("");
+    });
+    if (gone.length) h += '<h3 class="rw-h">Finished</h3>' + gone.map(function (c) { return '<div class="rw-card rw-locked"><div class="rw-val soft">' + money(c.value_naira) + '</div><div class="rw-meta"><strong>' + esc(c.name) + "</strong><small>" + (c.status === "used" ? "Used" : "Expired") + "</small></div></div>"; }).join("");
+    h += '<h3 class="rw-h">How it works</h3><ol class="rw-how"><li>Follow Levromart (needed for every coupon).</li><li>Do the tasks a coupon asks for. Levromart chooses them.</li><li>The coupon activates and lasts a set number of days.</li><li>Pick a Levromart product and pay from your wallet with the coupon.</li></ol>' +
+      '<p class="rw-fine">A coupon is a discount at payment. It has no cash value, cannot be withdrawn, sold or passed to someone else, and belongs to your account only. Only Levromart creates coupons, and they work on Levromart’s own products.</p></div>';
+    return h;
+  }
+  function taskText(t) { var L = { follow: "Follow Levromart", first_order: "Place your first order", review: "Leave a review on a completed order", fund_wallet: "Fund your wallet for the first time", set_wallet_pin: "Set your wallet PIN" }; return L[t.kind] || t.kind; }
   window.renderRewardsPage = function () {
     if (!window.lvRewardsOn()) return '<div class="empty-state">Rewards are coming soon.</div>';
+    setTimeout(async function () {
+      var m = document.getElementById("rwPage"); if (!m) return;
+      try {
+        var r = await sb.rpc("rewards_sync");
+        if (r && !r.error && r.data) { var cur = document.getElementById("rwPage"); if (cur) cur.outerHTML = realBody(r.data); return; }
+      } catch (_) {}
+      /* not switched on in the database yet: keep showing the sample screens, clearly marked */
+    }, 0);
     return body();
   };
 })();
@@ -10966,4 +10999,89 @@ window.lvNoImageHtml = function (seed) {
     if (Math.abs(dy) > 8 || y < 140) lastY = y;
   }
   window.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+})();
+
+/* ===== Admin "Rewards": create and manage Levromart coupons (needs migration 0083). Admin only (RLS enforces it). ===== */
+(function () {
+  var TASKS = [["follow", "Follow Levromart"], ["first_order", "Place a first order"], ["review", "Leave a review on a completed order"], ["fund_wallet", "Fund their wallet for the first time"], ["set_wallet_pin", "Set their wallet PIN"]];
+  function taskLabel(k) { for (var i = 0; i < TASKS.length; i++) if (TASKS[i][0] === k) return TASKS[i][1]; return k; }
+  var picked = null;
+  function naira(n) { return "₦" + Number(n).toLocaleString("en-NG"); }
+  async function load() {
+    var r = await sb.from("reward_coupons").select("id,name,value_naira,valid_days,active,created_at,product_id,reward_coupon_tasks(kind,target,position),products(name)").order("created_at", { ascending: false });
+    return r;
+  }
+  function listHtml(rows) {
+    if (!rows.length) return '<p class="adm-rw-empty">No coupons yet. Create the first one above.</p>';
+    return rows.map(function (c) {
+      var tasks = (c.reward_coupon_tasks || []).slice().sort(function (a, b) { return a.position - b.position; }).map(function (t) { return "<li>" + esc(taskLabel(t.kind)) + (t.target > 1 ? " (" + t.target + ")" : "") + "</li>"; }).join("");
+      return '<div class="adm-rw-card' + (c.active ? "" : " off") + '"><div class="adm-rw-top"><strong>' + esc(c.name) + "</strong><span>" + naira(c.value_naira) + "</span></div>" +
+        '<small>' + (c.products && c.products.name ? "Works on: " + esc(c.products.name) : "No product chosen") + " · lasts " + c.valid_days + " days once earned</small>" +
+        '<ul class="adm-rw-tasks">' + (tasks || "<li>No tasks (given straight away)</li>") + "</ul>" +
+        '<button type="button" class="btn btn-outline btn-sm" onclick="lvRwToggle(\'' + esc(c.id) + "'," + (c.active ? "false" : "true") + ')">' + (c.active ? "Pause" : "Turn on") + "</button></div>";
+    }).join("");
+  }
+  window.renderAdminRewards = async function () {
+    if (!session || !isSuperAdmin()) return '<div class="empty-state">Access denied.</div>';
+    picked = null;
+    var r = await load(), head = adminNavHtml("adminRewards") + '<div class="adm-rw"><h2>Rewards</h2><p class="adm-rw-sub">Only Levromart can create coupons. A buyer earns a coupon by doing its tasks, then uses it on the chosen Levromart product when paying from their wallet.</p>';
+    if (r.error) return head + '<p class="adm-rw-empty">Rewards are not switched on in the database yet. The engineer needs to apply migration 0083, then this page will work.</p></div>';
+    var lvId = null, lvName = "";
+    try { var se = await sb.from("reward_settings").select("levromart_vendor_id,vendors(business_name)").eq("id", 1).maybeSingle(); if (se && se.data) { lvId = se.data.levromart_vendor_id; lvName = se.data.vendors && se.data.vendors.business_name || ""; } } catch (_) {}
+    window.__lvRwShop = lvId || null; var shop = '<div class="adm-rw-form"><h3>Levromart shop account</h3><small>Buyers must follow this shop to earn coupons. It is linked automatically when its name starts with Levromart; you can change it here.</small>' +
+      '<div class="adm-rw-pick" id="rwShopNow">' + (lvId ? "Now: <strong>" + esc(lvName || "chosen") + "</strong>" : "<strong>Not chosen yet.</strong> Coupons cannot be earned until you pick it.") + "</div>" +
+      '<input id="rwShopQ" placeholder="Search shops by name" oninput="lvRwShopSearch(this.value)" autocomplete="off"><div id="rwShopList" class="adm-rw-prods"></div></div>';
+    var form = shop + '<div class="adm-rw-form"><h3>New coupon</h3>' +
+      '<label>Name<input id="rwName" maxlength="60" placeholder="e.g. Welcome gift"></label>' +
+      '<label>Value (₦)<input id="rwValue" type="number" inputmode="numeric" min="1" placeholder="3000"></label>' +
+      '<label>Days it lasts once earned<input id="rwDays" type="number" inputmode="numeric" min="1" max="365" value="14"></label>' +
+      '<label>Levromart product it works on<input id="rwProd" placeholder="Search by product name" oninput="lvRwSearch(this.value)" autocomplete="off"></label><div id="rwProdList" class="adm-rw-prods"></div>' +
+      '<div class="adm-rw-pick" id="rwPicked"></div>' +
+      '<fieldset><legend>Tasks the buyer must finish</legend>' + TASKS.map(function (t) { return '<label class="adm-rw-chk"><input type="checkbox" value="' + t[0] + '"' + (t[0] === "follow" ? " checked" : "") + "> " + esc(t[1]) + "</label>"; }).join("") + "</fieldset>" +
+      '<button type="button" class="btn btn-primary" id="rwSave" onclick="lvRwSave()">Create coupon</button></div>';
+    return head + form + '<h3>Coupons</h3><div id="rwList">' + listHtml(r.data || []) + "</div></div>";
+  };
+  var st = 0;
+  window.lvRwSearch = function (q) {
+    clearTimeout(st); var box = document.getElementById("rwProdList"); if (!box) return;
+    q = (q || "").trim(); if (q.length < 2) { box.innerHTML = ""; return; }
+    st = setTimeout(async function () {
+      var qq = sb.from("products").select("id,name,sale_price,vendors(business_name)").ilike("name", "%" + q.replace(/[%_,]/g, " ") + "%").eq("status", "active"); if (window.__lvRwShop) qq = qq.eq("vendor_id", window.__lvRwShop); var r = await qq.limit(8);
+      var rows = (r && r.data) || [];
+      box.innerHTML = rows.length ? rows.map(function (p) { return '<button type="button" data-id="' + esc(p.id) + '" data-name="' + esc(p.name) + '" onclick="lvRwPick(this)">' + esc(p.name) + " <small>" + esc((p.vendors && p.vendors.business_name) || "") + (p.sale_price ? " · " + naira(p.sale_price) : "") + "</small></button>"; }).join("") : "<small>No product found.</small>";
+    }, 250);
+  };
+  var sst = 0;
+  window.lvRwShopSearch = function (q) {
+    clearTimeout(sst); var box = document.getElementById("rwShopList"); if (!box) return; q = (q || "").trim();
+    if (q.length < 2) { box.innerHTML = ""; return; }
+    sst = setTimeout(async function () {
+      var r = await sb.from("vendors").select("id,business_name,city").ilike("business_name", "%" + q.replace(/[%_,]/g, " ") + "%").is("deleted_at", null).limit(8), rows = (r && r.data) || [];
+      box.innerHTML = rows.length ? rows.map(function (v) { return '<button type="button" data-id="' + esc(v.id) + '" onclick="lvRwSetShop(this)">' + esc(v.business_name) + " <small>" + esc(v.city || "") + "</small></button>"; }).join("") : "<small>No shop found.</small>";
+    }, 250);
+  };
+  window.lvRwSetShop = async function (b) {
+    var r = await sb.from("reward_settings").update({ levromart_vendor_id: b.getAttribute("data-id"), updated_at: new Date().toISOString() }).eq("id", 1);
+    if (r.error) return showToast("Could not save: " + r.error.message, "error");
+    showToast("Levromart shop account saved.", "success"); navigate("adminRewards");
+  };
+  window.lvRwPick = function (b) { picked = { id: b.getAttribute("data-id"), name: b.getAttribute("data-name") }; document.getElementById("rwProdList").innerHTML = ""; document.getElementById("rwProd").value = ""; document.getElementById("rwPicked").innerHTML = "Chosen: <strong>" + esc(picked.name) + "</strong>"; };
+  window.lvRwSave = async function () {
+    var name = (document.getElementById("rwName").value || "").trim(), value = Number(document.getElementById("rwValue").value), days = Number(document.getElementById("rwDays").value) || 14;
+    if (!name) return showToast("Give the coupon a name.", "error");
+    if (!(value > 0)) return showToast("Enter the coupon value in naira.", "error");
+    if (!picked) return showToast("Choose the Levromart product it works on.", "error");
+    var kinds = [].map.call(document.querySelectorAll(".adm-rw-form fieldset input:checked"), function (i) { return i.value; });
+    var btn = document.getElementById("rwSave"); btn.disabled = true;
+    var ins = await sb.from("reward_coupons").insert({ name: name, value_naira: value, valid_days: days, product_id: picked.id, created_by: session.user.id }).select("id").single();
+    if (ins.error) { btn.disabled = false; return showToast("Could not create the coupon: " + ins.error.message, "error"); }
+    if (kinds.length) { var tr = await sb.from("reward_coupon_tasks").insert(kinds.map(function (k, i) { return { coupon_id: ins.data.id, kind: k, position: i }; })); if (tr.error) showToast("Coupon saved, but its tasks failed: " + tr.error.message, "error"); }
+    showToast("Coupon created. Buyers cannot earn it yet: that switches on later.", "success");
+    navigate("adminRewards");
+  };
+  window.lvRwToggle = async function (id, on) {
+    var r = await sb.from("reward_coupons").update({ active: !!on }).eq("id", id);
+    if (r.error) return showToast("Could not change it: " + r.error.message, "error");
+    navigate("adminRewards");
+  };
 })();
