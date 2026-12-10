@@ -511,6 +511,7 @@ export const RPC: Record<string, RpcEntry> = {
   wallet_send: { run: (s, me, a) => s.wallet.send(me, { toHandle: str(a.p_to), amountKobo: num(a.p_amount_kobo), note: str(a.p_note), key: str(a.p_key), pin: str(a.p_pin) }), limit: L.wallet },
   wallet_topup: { run: (s, me, a) => s.wallet.topup(me, num(a.p_amount_kobo), s.config.appOrigin, str(a.p_pin)), limit: L.wallet },
   wallet_withdraw: { run: (s, me, a) => s.wallet.withdraw(me, num(a.p_amount_kobo), str(a.p_pin)), limit: L.withdrawals },
+  wallet_coupon_quote: { run: (s, me, a) => s.wallet.couponQuote(me, str(a.p_order_id)) },
   wallet_pay_order: { run: (s, me, a) => s.wallet.payOrder(me, str(a.p_order_id), str(a.p_pin)), limit: L.checkout },
   admin_wallets: { run: (s, me, a) => s.wallet.adminList(me, str(a.p_query)) },
   admin_decide_wallet_withdrawal: { run: (s, me, a) => s.wallet.decideWithdrawal(me, str(a.p_id), str(a.p_decision), str(a.p_reason)), limit: L.withdrawals },

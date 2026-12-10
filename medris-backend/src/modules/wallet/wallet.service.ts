@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { DataContext, Identity } from "../../database/context.js";
+import { CouponsRepository } from "../../database/repositories/coupons.repository.js";
 import { AccessRepository } from "../../database/repositories/access.repository.js";
 import { NotificationWriter } from "../../database/repositories/notification-writer.repository.js";
 import { PaymentClaimsRepository } from "../../database/repositories/payment-claims.repository.js";
@@ -71,6 +72,23 @@ export class WalletService {
     if (!Number.isInteger(a) || a <= 0) throw badRequest("Enter an amount first.");
     const fee = walletFeeKobo(a);
     return { amount_kobo: String(a), fee_kobo: String(fee), total_kobo: String(a + fee) };
+  }
+
+  /** The coupon (if any) that would take money off paying this order from the wallet, for the breakdown shown before the PIN. */
+  async couponQuote(me: Identity | null, orderId: string | null) {
+    const user = need(me);
+    if (!orderId) throw badRequest("Order not found.");
+    return this.ready(() =>
+      this.db().asService(async (tx) => {
+        const claims = new PaymentClaimsRepository(tx);
+        const o = await claims.order(orderId);
+        if (!o || o.buyer_id !== user.userId) throw notFound("Order not found.");
+        const due = await claims.outstanding(o);
+        if (due === "none" || due.type !== "sale_price" || o.order_type !== "sale" || due.expected == null) return { coupon: null, discount_kobo: "0" };
+        const c = await new CouponsRepository(tx).usable(user.userId, orderId, nairaToKobo(Number(due.expected)) - 100);
+        return c ? { coupon: c.name, discount_kobo: c.discount_kobo } : { coupon: null, discount_kobo: "0" };
+      }),
+    );
   }
 
   /* ------------------------------------------------------------------ reading */
@@ -273,6 +291,11 @@ export class WalletService {
         if (await claims.paid(orderId, [due.type])) throw badRequest("There is nothing left to pay on this order.");
         const amount = nairaToKobo(Number(due.expected));
         const ledger = new PaystackLedgerRepository(tx);
+        // an active Levromart coupon takes money off what the wallet is charged; the shop still gets the full amount
+        const coupons = new CouponsRepository(tx);
+        const coupon = due.type === "sale_price" && o.order_type === "sale" ? await coupons.usable(user.userId, orderId, amount - 100) : null;
+        const discount = coupon ? Number(coupon.discount_kobo) : 0;
+        const charge = amount - discount;
         // a Paystack attempt still open for this order is set aside (the buyer chose the wallet instead)
         for (const open of await ledger.openAttempts(orderId)) {
           await ledger.setTransactionStatus(open.reference, "abandoned", ["initialized"]);
@@ -283,10 +306,11 @@ export class WalletService {
         const [w] = await repo.lock([user.userId]);
         if (!w) throw notFound("Wallet not found.");
         if (w.frozen) throw forbidden("Your wallet is on hold. Please contact Levromart support.");
-        const fee = (await repo.orderPaymentsToday(user.userId)) < FREE_WALLET_ORDER_PAYMENTS ? 0 : walletFeeKobo(amount);
-        if (Number(w.balance_kobo) < amount + fee) throw badRequest("Your wallet balance does not cover this order and its transfer charges. Please add money or pay another way.");
+        const fee = (await repo.orderPaymentsToday(user.userId)) < FREE_WALLET_ORDER_PAYMENTS ? 0 : walletFeeKobo(charge);
+        if (Number(w.balance_kobo) < charge + fee) throw badRequest("Your wallet balance does not cover this order and its transfer charges. Please add money or pay another way.");
         const reference = `lvm_ord_${orderId.replace(/-/g, "").slice(0, 8)}_w${crypto.randomBytes(8).toString("hex")}`;
-        const after = await repo.move(user.userId, -amount, "order_payment", { reference, orderId, note: o.vendor_name ? `Paid ${o.vendor_name}` : "Order payment" });
+        if (coupon && !(await coupons.claim(coupon.user_coupon_id, orderId, discount))) throw conflict("That coupon was just used. Please try again.");
+        const after = await repo.move(user.userId, -charge, "order_payment", { reference, orderId, note: (o.vendor_name ? `Paid ${o.vendor_name}` : "Order payment") + (coupon ? ` (coupon: ${coupon.name})` : "") });
         if (after == null) throw badRequest("You do not have enough in your wallet.");
         let afterFee: number | null = after;
         if (fee > 0) {
@@ -294,13 +318,14 @@ export class WalletService {
           if (afterFee == null) throw badRequest("You do not have enough in your wallet.");
           await new PlatformWalletRepository(tx).addFee({ amountKobo: fee, reference: "fee:" + reference, note: "Wallet payment fee", vendorId: o.vendor_id, orderId });
         }
+        if (coupon) await coupons.recordCost({ discountKobo: discount, reference: "coupon:" + reference, note: `Coupon: ${coupon.name}`, vendorId: o.vendor_id, orderId });
         const purpose = due.type === "delivery_deposit_20" || !(o.delivery_method === "delivery" && o.payment_timing === "pay_after") ? "order_payment" : "order_balance";
         await ledger.insertAttempt({ reference, purpose, orderId, vendorId: o.vendor_id, payerUserId: user.userId, amountKobo: amount });
         await ledger.markTransactionSuccess(reference, { channel: "wallet", paidAt: new Date().toISOString() });
         await claims.insertCardPayment(orderId, due.type, String(due.expected), reference);
         await new PaymentsRepository(tx).markPaidByReference(reference, new Date().toISOString());
         await new PaymentClaimsService(this.db).applyConfirmedCardPayment(tx, orderId, reference, "your Levromart wallet");
-        return { reference, amount_kobo: String(amount), fee_kobo: String(fee), balance_kobo: String(afterFee) };
+        return { reference, amount_kobo: String(amount), coupon_discount_kobo: String(discount), charged_kobo: String(charge), fee_kobo: String(fee), balance_kobo: String(afterFee) };
       }),
     );
   }
