@@ -11767,6 +11767,15 @@ html:root[data-theme="dark"] #resetPasswordModal.rp-page{--rp-bg:#0a0e0c;--rp-ca
 #resetPasswordModal .rp-note i{color:var(--rp-g);margin-right:.3rem}
 #resetPasswordModal .rp-back{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:12px!important}
 body:has(#resetPasswordModal:not(.hidden)) .lvs-hi{display:none!important}
+
+/* Home: "Browse every product" heading above the full list (title and an arrow, like the category rows) */
+html:root body .lv-allp{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin:2.2rem 0 .9rem}
+html:root body .lv-allp h3{margin:0;font-size:1.25rem;font-weight:800;letter-spacing:-.02em;color:var(--text)}
+
+/* Search page: the search bar floats back in when scrolling up */
+html:root:root:root:root:root:root:root body #app .search-page-head.lv-sh-fix{position:fixed!important;top:0!important;left:0;right:0;z-index:60!important;background:var(--bg,#f5f7fa)!important;box-shadow:0 6px 18px rgba(0,0,0,.18)!important;padding-bottom:.5rem!important;animation:lvShIn .22s ease-out;transition:transform .25s ease}
+html:root:root:root:root:root:root:root body #app .search-page-head.lv-sh-fix.lv-sh-gone{transform:translateY(-110%)}
+@keyframes lvShIn{from{transform:translateY(-110%)}to{transform:none}}
 /* admin Rewards */
 .adm-rw{padding:1rem;max-width:640px;margin:0 auto}
 .adm-rw h2{margin:.2rem 0}.adm-rw-sub{color:var(--text-muted,#667);font-size:.9rem;margin:0 0 1rem}

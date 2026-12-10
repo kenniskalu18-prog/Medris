@@ -9562,7 +9562,7 @@ window.lvNoImageHtml = function (seed) {
     if (s.kind === "vow") {
       // the picture behind Vendor of the Week melts from one of the shop's products to the next (see the timer at the end of this file)
       var imgs = [img]; (s.items || []).forEach(function (x) { var u = x && x.photos && x.photos[0]; if (u && imgs.indexOf(E(u)) < 0) imgs.push(E(u)); });
-      BG = imgs.slice(0, 6).map(function (u, k) { return '<div class="lvh-bg lvh-bgl' + (k === 0 ? " on" : "") + '" style="background-image:url(' + u + ')"></div>'; }).join("");
+      BG = imgs.slice(0, 12).map(function (u, k) { return '<div class="lvh-bg lvh-bgl' + (k === 0 ? " on" : "") + '" style="background-image:url(' + u + ')"></div>'; }).join("");
       return '<div class="lvh-s lvh-vow" data-i="' + i + '">' + BG + '<div class="lvh-c"><div class="lvh-tag">VENDOR OF THE WEEK</div><div class="lvh-row"><span class="lvh-logo">' + (v.logo_url ? '<img src="' + E(v.logo_url) + '" alt="" draggable="false">' : E(String(v.business_name || "?").charAt(0).toUpperCase())) + '</span><span><h2>' + E(v.business_name) + '</h2><p>' + (Number(v.avg_rating) > 0 ? Number(v.avg_rating).toFixed(1) + " \u2605 \u00B7 " : "") + E(v.city || "Nigeria") + '</p></span></div>' + '<div class="lvh-btns"><button type="button" class="lvh-b1" data-shop="' + E(v.id) + '">View shop</button><button type="button" class="lvh-b2" data-follow="' + E(v.id) + '">+ Follow</button></div></div></div>';
     }
     if (s.kind === "package") {
@@ -9693,12 +9693,13 @@ window.lvNoImageHtml = function (seed) {
     return Promise.resolve(spot).then(function (sp) {
       var w = sp && (sp.winner || (sp.leaders || [])[0]); if (!w || !w.vendor_id) return [];
       return Promise.resolve(sb.from("products").select("id,name,photos,sale_price,discount_price,vendor:vendors!inner(id,business_name,logo_url,city,avg_rating,verification_status,is_active)")
-        .eq("vendor_id", w.vendor_id).eq("status", "active").eq("vendor.verification_status", "verified").eq("vendor.is_active", true).limit(12))
+        .eq("vendor_id", w.vendor_id).eq("status", "active").eq("vendor.verification_status", "verified").eq("vendor.is_active", true).limit(60))
         .then(function (r) {
           var items = ((r && r.data) || []).filter(function (p) { return Array.isArray(p.photos) && p.photos[0]; });
           if (!items.length) return [];
           var v = items[0].vendor;
-          var out = [{ kind: "vow", p: items[0], items: items.slice(0, 3) }];   // one slide for the Vendor of the Week, with three of its products
+          items = items.slice(); for (var q = items.length - 1; q > 0; q--) { var z = Math.floor(Math.random() * (q + 1)), tmp = items[q]; items[q] = items[z]; items[z] = tmp; }   // any of the shop's products, in a different order each time
+          var out = [{ kind: "vow", p: items[0], items: items.slice(0, 12) }];   // one slide for the Vendor of the Week: its pictures change through up to 12 of its products
           vowCache = { at: Date.now(), s: out }; return out;
         });
     }).catch(function () { return []; });
@@ -10947,6 +10948,57 @@ window.lvNoImageHtml = function (seed) {
   document.addEventListener("input", function (e) { if (e.target && (e.target.id === "newPasswordInput" || e.target.id === "confirmNewPasswordInput")) update(); });
   var modal = $("resetPasswordModal");
   if (modal) new MutationObserver(function () { if (!modal.classList.contains("hidden")) setTimeout(update, 30); }).observe(modal, { attributes: true, attributeFilter: ["class"] });
+})();
+
+/* ===== Home: a heading above the full product list that follows the category rows ("Browse every product") ===== */
+(function () {
+  "use strict";
+  var raf = 0;
+  function run() {
+    var g = document.querySelector("#app #productGrid"); if (!g) return;
+    var prev = g.previousElementSibling;
+    if (prev && prev.classList.contains("lv-allp")) return;
+    if (!prev || !prev.classList.contains("pg-wrap")) return;
+    var h = document.createElement("div"); h.className = "lv-allp";
+    h.innerHTML = '<h3>Browse every product</h3><button type="button" class="pg-arr" aria-label="Browse every product" onclick="navigate(\'search\')"><i class="fa-solid fa-arrow-right"></i></button>';
+    g.parentNode.insertBefore(h, g);
+  }
+  new MutationObserver(function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; try { run(); } catch (_) {} }); }).observe(document.body, { childList: true, subtree: true });
+})();
+
+/* ===== Search page: the search bar slides away when you scroll down and comes straight back when you scroll up ===== */
+(function () {
+  "use strict";
+  var lastY = 0, raf = 0, timer = 0;
+  function head() { return document.querySelector("#app .search-page .search-page-head"); }
+  function spacer(h, on) {
+    var sp = document.getElementById("lvShSpacer");
+    if (!on) { if (sp) sp.remove(); return; }
+    if (!sp) { sp = document.createElement("div"); sp.id = "lvShSpacer"; h.parentNode.insertBefore(sp, h); }
+    sp.style.height = (h.dataset.lvH || h.offsetHeight) + "px";
+  }
+  function show(h) {
+    clearTimeout(timer);
+    if (!h.classList.contains("lv-sh-fix")) { h.dataset.lvH = h.offsetHeight; spacer(h, true); h.classList.remove("lv-sh-gone"); h.classList.add("lv-sh-fix"); }
+    else h.classList.remove("lv-sh-gone");
+  }
+  function hide(h) {
+    if (!h.classList.contains("lv-sh-fix") || h.classList.contains("lv-sh-gone")) return;
+    h.classList.add("lv-sh-gone");
+    clearTimeout(timer);
+    timer = setTimeout(function () { h.classList.remove("lv-sh-fix", "lv-sh-gone"); spacer(h, false); }, 260);
+  }
+  function reset(h) { clearTimeout(timer); h.classList.remove("lv-sh-fix", "lv-sh-gone"); spacer(h, false); }
+  function tick() {
+    raf = 0;
+    var h = head(); if (!h) { var sp = document.getElementById("lvShSpacer"); if (sp) sp.remove(); return; }
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0, dy = y - lastY;
+    if (y < 140) { if (h.classList.contains("lv-sh-fix")) reset(h); }
+    else if (dy < -8) show(h);
+    else if (dy > 8) hide(h);
+    if (Math.abs(dy) > 8 || y < 140) lastY = y;
+  }
+  window.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
 })();
 
 /* ===== Admin "Rewards": create and manage Levromart coupons (needs migration 0083). Admin only (RLS enforces it). ===== */

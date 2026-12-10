@@ -275,12 +275,17 @@
     // a sideways row (like the shelves on Home): more products arrive when you slide near its end, never all at once
     var busy = false, done = false;
     async function more() {
-      if (busy || done) return;
-      busy = true;
-      try { if (!(await page())) done = true; } catch (_) { done = true; }
-      busy = false;
+      if (busy || done) return false;
+      busy = true; var got = false;
+      try { got = await page(); if (!got) done = true; } catch (_) { done = true; }
+      busy = false; return got;
     }
-    grid.addEventListener("scroll", function () { if (grid.scrollLeft + grid.clientWidth > grid.scrollWidth - 480) more(); }, { passive: true });
+    // a row that is too short to slide would never ask for more, so keep adding (same category, then the wider sector, then everything) until it can slide
+    async function fillRow() {
+      for (var i = 0; i < 8 && !done && grid.isConnected && grid.clientWidth > 0 && grid.scrollWidth - grid.clientWidth < 480; i++) { if (!(await more())) break; }
+    }
+    grid.addEventListener("scroll", function () { if (grid.scrollLeft + grid.clientWidth > grid.scrollWidth - 480) more().then(fillRow); }, { passive: true });
+    setTimeout(fillRow, 300); setTimeout(fillRow, 1500);
   }
 
   function scan() {
