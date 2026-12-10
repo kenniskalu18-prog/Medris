@@ -10947,6 +10947,8 @@ window.lvNoImageHtml = function (seed) {
   document.addEventListener("input", function (e) { if (e.target && (e.target.id === "newPasswordInput" || e.target.id === "confirmNewPasswordInput")) update(); });
   var modal = $("resetPasswordModal");
   if (modal) new MutationObserver(function () { if (!modal.classList.contains("hidden")) setTimeout(update, 30); }).observe(modal, { attributes: true, attributeFilter: ["class"] });
+})();
+
 /* ===== Admin "Rewards": create and manage Levromart coupons (needs migration 0083). Admin only (RLS enforces it). ===== */
 (function () {
   var TASKS = [["follow", "Follow Levromart"], ["first_order", "Place a first order"], ["review", "Leave a review on a completed order"], ["fund_wallet", "Fund their wallet for the first time"], ["set_wallet_pin", "Set their wallet PIN"]];
@@ -10974,7 +10976,7 @@ window.lvNoImageHtml = function (seed) {
     if (r.error) return head + '<p class="adm-rw-empty">Rewards are not switched on in the database yet. The engineer needs to apply migration 0083, then this page will work.</p></div>';
     var lvId = null, lvName = "";
     try { var se = await sb.from("reward_settings").select("levromart_vendor_id,vendors(business_name)").eq("id", 1).maybeSingle(); if (se && se.data) { lvId = se.data.levromart_vendor_id; lvName = se.data.vendors && se.data.vendors.business_name || ""; } } catch (_) {}
-    var shop = '<div class="adm-rw-form"><h3>Levromart shop account</h3><small>Buyers must follow this shop to earn coupons. Pick the shop account that is Levromart\u2019s own.</small>' +
+    window.__lvRwShop = lvId || null; var shop = '<div class="adm-rw-form"><h3>Levromart shop account</h3><small>Buyers must follow this shop to earn coupons. It is linked automatically when its name starts with Levromart; you can change it here.</small>' +
       '<div class="adm-rw-pick" id="rwShopNow">' + (lvId ? "Now: <strong>" + esc(lvName || "chosen") + "</strong>" : "<strong>Not chosen yet.</strong> Coupons cannot be earned until you pick it.") + "</div>" +
       '<input id="rwShopQ" placeholder="Search shops by name" oninput="lvRwShopSearch(this.value)" autocomplete="off"><div id="rwShopList" class="adm-rw-prods"></div></div>';
     var form = shop + '<div class="adm-rw-form"><h3>New coupon</h3>' +
@@ -10992,7 +10994,7 @@ window.lvNoImageHtml = function (seed) {
     clearTimeout(st); var box = document.getElementById("rwProdList"); if (!box) return;
     q = (q || "").trim(); if (q.length < 2) { box.innerHTML = ""; return; }
     st = setTimeout(async function () {
-      var r = await sb.from("products").select("id,name,sale_price,vendors(business_name)").ilike("name", "%" + q.replace(/[%_,]/g, " ") + "%").eq("status", "active").limit(8);
+      var qq = sb.from("products").select("id,name,sale_price,vendors(business_name)").ilike("name", "%" + q.replace(/[%_,]/g, " ") + "%").eq("status", "active"); if (window.__lvRwShop) qq = qq.eq("vendor_id", window.__lvRwShop); var r = await qq.limit(8);
       var rows = (r && r.data) || [];
       box.innerHTML = rows.length ? rows.map(function (p) { return '<button type="button" data-id="' + esc(p.id) + '" data-name="' + esc(p.name) + '" onclick="lvRwPick(this)">' + esc(p.name) + " <small>" + esc((p.vendors && p.vendors.business_name) || "") + (p.sale_price ? " · " + naira(p.sale_price) : "") + "</small></button>"; }).join("") : "<small>No product found.</small>";
     }, 250);

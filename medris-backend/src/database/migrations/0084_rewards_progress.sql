@@ -18,6 +18,11 @@ create table if not exists public.reward_settings (
   updated_at timestamptz not null default now()
 );
 insert into public.reward_settings (id) values (1) on conflict do nothing;
+-- The founder confirmed Levromart has its own shop account in the app. Link it automatically when exactly one shop is
+-- named like Levromart (it can still be changed in the admin Rewards screen). Nothing is linked if there are none or several.
+update public.reward_settings set levromart_vendor_id = (select v.id from public.vendors v where lower(v.business_name) ~ '^levro?mart|^lever?mart|^levelmat' limit 1)
+ where id = 1 and levromart_vendor_id is null
+   and (select count(*) from public.vendors v where lower(v.business_name) ~ '^levro?mart|^lever?mart|^levelmat') = 1;
 alter table public.reward_settings enable row level security;
 drop policy if exists reward_settings_read on public.reward_settings;
 create policy reward_settings_read on public.reward_settings for select to authenticated using (true);
