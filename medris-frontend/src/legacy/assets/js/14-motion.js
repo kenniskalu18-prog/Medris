@@ -10981,3 +10981,61 @@ window.lvNoImageHtml = function (seed) {
   }
   window.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
 })();
+
+/* ===== The call button inside a chat asks "phone or Levromart"; every shop must have a phone number ===== */
+(function () {
+  "use strict";
+  // The chat's phone button used to ring in Levromart straight away. Now both sides get the same choice sheet.
+  window.lvCallFromChat = async function (conversationId) {
+    if (typeof session === "undefined" || !session) { try { showLogin(); } catch (_) {} return; }
+    try {
+      var r = await sb.from("conversations").select("buyer_id,vendor_id").eq("id", conversationId).maybeSingle();
+      var c = r && r.data;
+      if (c && String(c.buyer_id) === String(session.user.id) && typeof window.lvCallVendor === "function") { window.lvCallVendor(c.vendor_id); return; }
+      if (c && typeof vendor !== "undefined" && vendor && String(c.vendor_id) === String(vendor.id) && typeof window.lvCallCustomer === "function") {
+        var o = await sb.from("orders").select("id").eq("vendor_id", c.vendor_id).eq("buyer_id", c.buyer_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (o && o.data && o.data.id) { window.lvCallCustomer(o.data.id); return; }
+      }
+    } catch (_) {}
+    window.startVoiceCall(conversationId);   // no phone number to offer: ring in Levromart as before
+  };
+
+  // A shop with no phone number is asked for one, again and again, until it adds it. "I'll do it later" only waits a few minutes.
+  var asking = false, snoozeUntil = 0, SNOOZE_MS = 10 * 60 * 1000;
+  function needsPhone() {
+    if (typeof session === "undefined" || !session || !session.user) return false;
+    if (typeof vendor === "undefined" || !vendor || !vendor.id) return false;
+    return !String(vendor.phone || "").replace(/\D/g, "");
+  }
+  function ask() {
+    asking = true;
+    var m = document.createElement("div"); m.id = "lvVphModal"; m.className = "lv-dlg-back";
+    m.innerHTML = '<div class="lv-dlg" role="dialog" aria-modal="true" aria-label="Add your phone number">'
+      + '<span class="lv-dlg-ic"><i class="fa-solid fa-phone"></i></span><h3>Add your phone number</h3>'
+      + '<p>Every shop on Levromart needs a phone number. Customers use it to call you about their orders.</p>'
+      + '<label class="lv-dlg-field"><i class="fa-solid fa-phone"></i><input id="lvVphInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 08012345678" /></label>'
+      + '<div id="lvVphErr" class="error-text hidden"></div>'
+      + '<div class="lv-dlg-act"><button type="button" class="lv-dlg-btn soft" id="lvVphLater"><i class="fa-regular fa-clock"></i> I\'ll do it later</button>'
+      + '<button type="button" class="lv-dlg-btn go" id="lvVphSave"><i class="fa-solid fa-check"></i> Save</button></div></div>';
+    document.body.appendChild(m);
+    function close() { m.remove(); asking = false; }
+    document.getElementById("lvVphLater").onclick = function () { snoozeUntil = Date.now() + SNOOZE_MS; close(); };
+    document.getElementById("lvVphSave").onclick = async function () {
+      var err = document.getElementById("lvVphErr");
+      var n = String(document.getElementById("lvVphInput").value || "").trim().replace(/[\s().-]/g, "");
+      if (!/^\+?\d{10,15}$/.test(n)) { err.textContent = "Please enter a valid phone number."; err.classList.remove("hidden"); return; }
+      var res = await sb.from("vendors").update({ phone: n }).eq("id", vendor.id);
+      if (res.error) { err.textContent = res.error.message; err.classList.remove("hidden"); return; }
+      vendor.phone = n; close();
+      try { showToast("Saved. Customers can now call you.", "success"); } catch (_) {}
+    };
+  }
+  function maybeAsk() {
+    if (asking || Date.now() < snoozeUntil || !needsPhone()) return;
+    if (document.querySelector(".lv-dlg-back,.levromart-payout-gate-backdrop,.modal:not(.hidden),#lvCallSheet")) return;   // never on top of another pop-up
+    ask();
+  }
+  new MutationObserver(function () { setTimeout(maybeAsk, 900); }).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  setTimeout(maybeAsk, 3500);
+  setInterval(maybeAsk, 15000);
+})();
