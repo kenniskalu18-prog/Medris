@@ -9591,6 +9591,8 @@ window.lvNoImageHtml = function (seed) {
     var dark = document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme") === "black";
     var pageLum = dark ? 0.1 : 0.96;
     host.querySelectorAll(".lvh-s").forEach(function (s) {
+      // light mode: the words are always white over the photo (darker fade behind them), like the carousels lower down
+      if (dark) s.removeAttribute("data-tone"); else s.setAttribute("data-tone", "dark");
       var bg = s.querySelector(".lvh-bg"), m = bg && /url\(["']?([^"')]+)["']?\)/.exec(bg.style.backgroundImage || ""); if (!m) return;
       var set = function (lum) { s.style.setProperty("--lvh-tc", lum > 0.5 ? "#1c2b52" : "#ffd36b"); };
       set(pageLum);
@@ -9602,7 +9604,7 @@ window.lvNoImageHtml = function (seed) {
           for (var i = 0; i < d.length; i += 4) { sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++; }
           set(0.4 * (sum / Math.max(1, n)) + 0.6 * pageLum);   // the photo fades into the page colour under the text
           // in light mode, a photo that is not bright gets white text on a darker fade, so the words always read
-          if (dark) s.removeAttribute("data-tone"); else s.setAttribute("data-tone", (sum / Math.max(1, n)) < 0.58 ? "dark" : "light");
+          if (dark) s.removeAttribute("data-tone"); else s.setAttribute("data-tone", "dark");
         } catch (_) {}
       };
       im.src = m[1];

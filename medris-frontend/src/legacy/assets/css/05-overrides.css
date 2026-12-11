@@ -11805,3 +11805,7 @@ html:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-b1:not(.lvh-
 /* Top bar: a little air between the phone's clock bar and the search bar (Android reports no safe area, so the bar used to touch it) */
 html:root:root:root body > header{padding-top:max(.5rem,env(safe-area-inset-top,0px))!important}
 html:root:root:root body{padding-top:calc(56px + env(safe-area-inset-top,0px))!important}
+
+/* Home carousel, light mode: the outline button (Add to cart) is white like the words, so it reads on the photo */
+html:root:root:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-add{color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:rgba(255,255,255,.85)!important;background:rgba(0,0,0,.45)!important}
+html:root:root:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-add svg,html:root:root:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-add i{color:#fff!important;stroke:#fff}
