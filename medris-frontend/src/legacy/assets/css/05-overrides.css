@@ -11809,3 +11809,9 @@ html:root:root:root body{padding-top:calc(56px + env(safe-area-inset-top,0px))!i
 /* Home carousel, light mode: the outline button (Add to cart) is white like the words, so it reads on the photo */
 html:root:root:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-add{color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:rgba(255,255,255,.85)!important;background:rgba(0,0,0,.45)!important}
 html:root:root:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-add svg,html:root:root:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-add i{color:#fff!important;stroke:#fff}
+
+/* Search page on iPhone: the floating search bar sits below the phone's clock bar (it used to slide under it),
+   and the gap under the All / Products / Vendors tabs is much smaller */
+html:root:root:root:root:root:root:root:root body #app .search-page-head.lv-sh-fix{padding-top:calc(env(safe-area-inset-top,0px) + .4rem)!important;padding-bottom:.1rem!important}
+html:root:root:root:root:root:root body #app .search-page-head .search-page-filters{margin-bottom:.2rem!important}
+html:root:root:root:root:root:root body #app .search-page-head{padding-bottom:0!important}
