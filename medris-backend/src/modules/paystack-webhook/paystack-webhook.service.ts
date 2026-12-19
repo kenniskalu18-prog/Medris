@@ -27,6 +27,9 @@ const REPAIRABLE = ["pending", "confirmed", "payment_unresolved", "handed_over"]
 type Tx = Parameters<Parameters<DataContext["asService"]>[0]>[0];
 type Obj = Record<string, unknown>;
 
+/** References of the other app that shares this Paystack account (Xenia Sprint). */
+const OTHER_APP_REFERENCE_PREFIX = "xs_";
+
 interface PaystackEvent {
   event?: string;
   data?: Obj;
@@ -59,6 +62,11 @@ export class PaystackWebhookService {
     const data = (event.data ?? {}) as Obj;
     const key = eventKey(name, data, rawBody);
     const reference = referenceOf(name, data);
+
+    // Payments of another app (Xenia Sprint) use references starting with "xs_" and can arrive at this same address.
+    // They are none of Levromart's business: answer 200 (so Paystack stops resending) and do nothing, not even ask
+    // Paystack about them or record them.
+    if (reference?.startsWith(OTHER_APP_REFERENCE_PREFIX)) return { status: 200, body: { received: true, result: "ignored: not a Levromart payment" } };
 
     // Ask Paystack before opening the database transaction: never hold a transaction open during a network call.
     let verified: PaystackTransactionData | null = null;
