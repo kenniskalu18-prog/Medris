@@ -15,7 +15,7 @@ export default function Terms() {
   return (
     <div className="legal-page">
       <h2>Terms of Service</h2>
-      <p className="muted">Last updated: 11 December 2026</p>
+      <p className="muted">Last updated: 20 December 2026</p>
       <p>Levromart is an online marketplace that connects buyers with independent vendors, mostly students and small businesses around university campuses and cities across Nigeria. Listings include products, services, rentals, packages/bundles, healthcare equipment, food, electronics and more, for both rental and outright purchase. By creating an account or using Levromart, you agree to these terms.</p>
 
       <h3>1. What Levromart is (and isn't)</h3>
@@ -62,6 +62,9 @@ export default function Terms() {
 
     <h3>4B. Levi, our AI assistant</h3>
     <p>Levi is an automated assistant that helps you search and understand how Levromart works. It can make mistakes, so check important details (prices, availability, medical or legal questions) with the vendor or a qualified professional. Do not share passwords or card details with Levi.</p>
+
+    <h3>4C. Payments for other apps</h3>
+    <p>Levromart's secure checkout is also used to take payments for other apps run by the same owner (today, Xenia Sprint). When you pay for something in another app through a Levromart checkout page, your payment is processed by Paystack and the money goes directly to that app's own Paystack account, not to a Levromart shop. Levromart does not take commission on it, does not store your card details, and sees only the payment reference, the amount and the email address you used so the payment can be confirmed. What you buy in the other app is covered by that app's own terms and support.</p>
 
     <h3>5. Cancellations, scams &amp; disputes</h3>
       <p>See our <a href="#" onClick={go("refundPolicy")}>Refund &amp; Cancellation Policy</a> for cancellation windows. If a customer believes they have been scammed, received a counterfeit or materially misrepresented item, paid for an order that was not fulfilled, or otherwise suffered a transaction problem, they should report it through the order's dispute process as soon as possible and provide payment records, messages, photos, delivery/handover evidence, and any other relevant evidence.</p>

@@ -105,6 +105,7 @@ const L = {
   walletPin: per("wallet-pin", 10, 15 * 60_000),
   walletSearch: per("wallet-search", 60),
   platformWallet: per("platform-wallet-write", 12),
+  checkoutAccounts: per("checkout-accounts-write", 12),
 };
 
 /* ------------------------------------------------------------------ table */
@@ -523,6 +524,9 @@ export const RPC: Record<string, RpcEntry> = {
     run: (s, me, a) => s.platformWallet.setAccount(me, { bankCode: str(a.p_bank_code), accountNumber: str(a.p_account_number), confirmedName: str(a.p_confirmed_name), password: str(a.p_password) }),
     limit: L.platformWallet,
   },
+  // Checkout accounts: the Paystack sub-account an outside app's payments go to (migration 0083)
+  admin_list_checkout_accounts: { run: (s, me) => s.checkoutAccounts.list(me) },
+  admin_set_checkout_account: { run: (s, me, a) => s.checkoutAccounts.set(me, { appKey: str(a.p_app_key), subaccountCode: str(a.p_subaccount_code), active: a.p_active == null ? true : bool(a.p_active) }), limit: L.checkoutAccounts },
   withdraw_levromart_commission: { run: (s, me, a) => s.platformWallet.withdraw(me, num(a.p_amount_kobo), str(a.p_password)), limit: L.platformWallet },
   admin_set_wallet_frozen: { run: (s, me, a) => s.wallet.adminFreeze(me, str(a.p_user_id), bool(a.p_frozen), str(a.p_reason)), limit: L.adminUsers },
   cancel_withdrawal_request: { run: (s, me, a) => setup("Withdrawals", s.withdrawals.cancel(me, id(a.p_request_id))), limit: L.withdrawals },

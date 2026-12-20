@@ -4894,6 +4894,53 @@ window.lvAskCancel = async function (orderId) {
     };
   };
 
+  // Checkout accounts: the Paystack sub-account an outside app's payments (Xenia Sprint) are paid into. Only the code is stored.
+  var CO = null;
+  async function checkoutHtml() {
+    var r = await sb.rpc("admin_list_checkout_accounts");
+    if (r.error || !r.data) return null;
+    CO = r.data;
+    var by = {}; (CO.accounts || []).forEach(function (a) { by[a.app_key] = a; });
+    return '<div class="aw-card lwa"><div class="lwa-card"><div class="lwa-top"><div><small>Checkout accounts</small><b class="lwa-bal" style="font-size:1.05rem">Other apps paid through Levromart</b></div></div>' +
+      (CO.apps || []).map(function (app) {
+        var a = by[app.app_key];
+        return '<div class="lwa-bankrow"><i class="fa-solid fa-link"></i><span>' + esc(app.label) + " · " + (a ? (a.active ? "on" : "off") + " · ···" + esc(String(a.subaccount_code).slice(-4)) : "not added yet") + "</span>" +
+          '<button type="button" onclick="lvCoEdit(\'' + esc(app.app_key) + '\')">' + (a ? "Change" : "Add") + "</button></div>";
+      }).join("") +
+      '<p class="aw-note"><i class="fa-solid fa-circle-info"></i> Payments for these apps go straight to their own Paystack sub-account. Levromart keeps nothing.</p></div></div>';
+  }
+  window.lvCoEdit = function (appKey) {
+    var app = ((CO && CO.apps) || []).filter(function (x) { return x.app_key === appKey; })[0]; if (!app) return;
+    var cur = ((CO && CO.accounts) || []).filter(function (x) { return x.app_key === appKey; })[0];
+    var m = document.createElement("div");
+    m.className = "lvw-sheet-wrap lw-wrap"; m.id = "lvCoSheet";
+    m.innerHTML = '<div class="lvw-sheet lw-sheet" role="dialog" aria-modal="true" aria-label="Checkout account"><div class="lvw-sheet-grab" aria-hidden="true"></div><div class="lvw-sheet-head"><h3>' + esc(app.label) + ' checkout account</h3><button type="button" class="lvw-x" data-x aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
+      '<p class="lw-hint">Paste the sub-account code from Paystack (Settings, then Subaccounts). It looks like ACCT_xxxxxxxxxxxx. Do not paste any secret key here. Only the super admin can save it.</p>' +
+      '<input class="lwa-pw" id="lvCoCode" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="ACCT_xxxxxxxxxxxx" value="' + esc(cur ? cur.subaccount_code : "") + '">' +
+      '<label style="display:flex;gap:.6rem;align-items:center;justify-content:flex-start;margin:.7rem 0;font-weight:600"><input type="checkbox" id="lvCoOn" style="width:1.2rem;height:1.2rem;flex:none;margin:0;min-width:0;padding:0"' + (!cur || cur.active ? " checked" : "") + '><span>Switched on</span></label>' +
+      '<p class="lw-err" hidden></p><button type="button" class="btn lw-go" data-ok>Save</button></div>';
+    document.body.appendChild(m);
+    var er = m.querySelector(".lw-err"), go = m.querySelector("[data-ok]");
+    m.addEventListener("click", function (e) { if (e.target === m || (e.target.closest && e.target.closest("[data-x]"))) m.remove(); });
+    go.onclick = async function () {
+      var code = String(m.querySelector("#lvCoCode").value || "").trim();
+      if (!/^ACCT_[A-Za-z0-9]{6,40}$/.test(code)) { er.textContent = "That does not look like a sub-account code. It starts with ACCT_."; er.hidden = false; return; }
+      er.hidden = true; go.disabled = true;
+      try {
+        var r = await sb.rpc("admin_set_checkout_account", { p_app_key: appKey, p_subaccount_code: code, p_active: m.querySelector("#lvCoOn").checked });
+        if (r.error) { er.textContent = r.error.message || "Could not save."; er.hidden = false; return; }
+        m.remove(); showToast("Saved.", "success"); paintCheckout();
+      } finally { go.disabled = false; }
+    };
+  };
+  var LAST_CO = "";
+  async function paintCheckout() {
+    var host = document.getElementById("lvAwCheckout"); if (!host) return;
+    var h = await checkoutHtml().catch(function () { return null; });
+    if (h) LAST_CO = h;
+    host.innerHTML = h || LAST_CO || "";
+  }
+
   // The last good wallet card is kept and shown at once, so the page never blanks while it reloads, and a failed
   // reload (slow server, one bad answer) keeps showing it instead of making the wallet disappear.
   var LAST_OWN = "", LAST_WL = "", LAST_WT = "", retryT = 0;
@@ -4910,6 +4957,7 @@ window.lvAskCancel = async function (orderId) {
     if (res[1] !== null || !LAST_WL) { LAST_WL = walletsHtml(); LAST_WT = waitingHtml(); }
     if (wl) wl.innerHTML = LAST_WL;
     if (wt) wt.innerHTML = LAST_WT;
+    paintCheckout();
     var n = AWD ? (AWD.withdrawals || []).filter(function (x) { return x.status === "requested"; }).length : 0;
     var nMain = n + Number(window.__lvPayPending || 0), nHold = AWD ? (AWD.wallets || []).filter(function (x) { return x.frozen; }).length : 0;
     var b1 = document.getElementById("lvApxBadgeMain"); if (b1) { b1.textContent = nMain > 9 ? "9+" : String(nMain); b1.hidden = !nMain; }
@@ -5006,7 +5054,7 @@ window.lvAskCancel = async function (orderId) {
       var nav = typeof adminNavHtml === "function" ? adminNavHtml("adminPayments") : "";
       var rest = nav && html.indexOf(nav) === 0 ? html.slice(nav.length) : html;
       var tabs = '<div class="apx-tabs" id="lvApxTabs"><button type="button" data-t="main" class="on" onclick="lvApxTab(\'main\')">Levromart <i class="apx-badge" id="lvApxBadgeMain" hidden></i></button><button type="button" data-t="wallets" onclick="lvApxTab(\'wallets\')">People\'s wallets <i class="apx-badge" id="lvApxBadgeWallets" hidden></i></button></div>';
-      var panels = '<div class="apx-panel" data-p="main"><div id="lvAwBox" class="aw-box">' + LAST_OWN + '</div><div id="lvAwWaiting" class="aw-box">' + LAST_WT + '</div>' + rest + '</div>' +
+      var panels = '<div class="apx-panel" data-p="main"><div id="lvAwBox" class="aw-box">' + LAST_OWN + '</div><div id="lvAwWaiting" class="aw-box">' + LAST_WT + '</div><div id="lvAwCheckout" class="aw-box">' + LAST_CO + '</div>' + rest + '</div>' +
         '<div class="apx-panel" data-p="wallets" hidden><div id="lvAwWallets" class="aw-box">' + LAST_WL + '</div></div>';
       return nav + tabs + panels;
     };

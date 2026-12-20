@@ -6,6 +6,7 @@ import { CancellationsService } from "./modules/cancellations/cancellations.serv
 import { BuyerWalletService } from "./modules/buyer-wallet/buyer-wallet.service.js";
 import { WalletService } from "./modules/wallet/wallet.service.js";
 import { WalletPinService } from "./modules/wallet/wallet-pin.service.js";
+import { CheckoutAccountsService } from "./modules/checkout-accounts/checkout-accounts.service.js";
 import { PlatformWalletService } from "./modules/platform-wallet/platform-wallet.service.js";
 import { ProductSuspensionService } from "./modules/setup-status/product-suspension.service.js";
 import { SetupStatusService } from "./modules/setup-status/setup-status.service.js";
@@ -111,6 +112,7 @@ export interface AppServices {
   wallet: WalletService;
   walletPin: WalletPinService;
   platformWallet: PlatformWalletService;
+  checkoutAccounts: CheckoutAccountsService;
   cancellations: CancellationsService;
   refunds: RefundsService;
   vendorFees: VendorFeesService;
@@ -200,6 +202,7 @@ export function createServices(overrides: Partial<AppServices> = {}): AppService
     wallet: overrides.wallet ?? new WalletService(data, config.paystack.checkoutEnabled, walletPin),
     walletPin,
     platformWallet: overrides.platformWallet ?? new PlatformWalletService(data),
+    checkoutAccounts: overrides.checkoutAccounts ?? new CheckoutAccountsService(data),
     refunds: overrides.refunds ?? new RefundsService(data),
     cancellations: overrides.cancellations ?? new CancellationsService(data),
     paymentsAdmin: overrides.paymentsAdmin ?? new PaymentsAdminService(data),

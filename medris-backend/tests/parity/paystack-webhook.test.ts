@@ -263,6 +263,15 @@ describe("paystack webhook (issue #94)", () => {
     expect((await read())[0]!.until).toBe(after!.until);
   });
 
+  it("a payment of the other app (reference starts with xs_) is answered with 200 and nothing else happens", async () => {
+    let asked = false;
+    verifyAnswer = () => { asked = true; return new Response("{}", { status: 404 }); };
+    const res = await send("charge.success", { id: 7001, reference: "xs_abc123", amount: 500000, currency: "NGN", status: "success" });
+    expect(res.status).toBe(200);
+    expect(asked).toBe(false); // Paystack was not even asked about it
+    expect(await events("xs_abc123")).toHaveLength(0); // and nothing was recorded
+  });
+
   it("an unknown event is stored and answered with 200", async () => {
     const res = await send("customeridentification.success", { id: 1, reference: "zzz" });
     expect(res.status).toBe(200);
