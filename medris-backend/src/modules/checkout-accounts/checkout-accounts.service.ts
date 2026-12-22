@@ -4,7 +4,7 @@ import { NotificationWriter } from "../../database/repositories/notification-wri
 import { CheckoutAccountsRepository } from "../../database/repositories/checkout-accounts.repository.js";
 import { badRequest, forbidden, notReadyIfMissing } from "../../shared/errors/app-error.js";
 
-/** The apps Levromart's checkout can take payments for (migration 0083). */
+/** The apps Levromart's checkout can take payments for (migration 0088). */
 export const CHECKOUT_APPS: Record<string, string> = { xenia_sprint: "Xenia Sprint" };
 
 function need(me: Identity | null): Identity {

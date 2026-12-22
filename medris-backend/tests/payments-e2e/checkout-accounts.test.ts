@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { api, json, useWorld } from "./harness.js";
 
-// Migration 0083: the Paystack sub-account an outside app's payments are paid into.
+// Migration 0088: the Paystack sub-account an outside app's payments are paid into.
 describe("checkout accounts", () => {
   const w = useWorld();
   const call = async (name: string, token: string, body: Record<string, unknown> = {}) => json(await api.post(w, `/rpc/${name}`, token, body));

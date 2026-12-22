@@ -10,7 +10,7 @@ export interface CheckoutAccount {
   changed_at: string;
 }
 
-/** The Paystack sub-account an outside app's payments are paid into (migration 0083). */
+/** The Paystack sub-account an outside app's payments are paid into (migration 0088). */
 export class CheckoutAccountsRepository {
   constructor(private readonly db: Executor) {}
 

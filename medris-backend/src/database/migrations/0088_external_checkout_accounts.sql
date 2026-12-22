@@ -1,4 +1,4 @@
--- Migration:  0083_external_checkout_accounts
+-- Migration:  0088_external_checkout_accounts
 -- Why:        Levromart's checkout can take payments for another app (Xenia Sprint) and send the money straight to that
 --             app's own Paystack sub-account (ACCT_...). The super admin adds or changes that sub-account code in the
 --             admin console instead of it being hidden in a server setting.

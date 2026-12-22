@@ -43,7 +43,7 @@ p{margin:0;color:var(--muted)}
     document.getElementById("err").style.display = "block";
   }
   if (!qs || qs.length < 10) return show("This payment link is not complete. Please go back to the app and tap Buy again.");
-  fetch("/api/xenia-pay" + qs + "&json=1", { headers: { Accept: "application/json" }, cache: "no-store", referrerPolicy: "no-referrer" })
+  fetch("https://api.levromart.com/api/xenia-pay" + qs + "&json=1", { headers: { Accept: "application/json" }, cache: "no-store", referrerPolicy: "no-referrer" })
     .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
     .then(function (x) {
       if (x.ok && x.d && typeof x.d.url === "string" && /^https:\/\//.test(x.d.url)) { location.replace(x.d.url); return; }

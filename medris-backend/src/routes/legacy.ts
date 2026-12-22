@@ -15,6 +15,7 @@ import { paymentsController } from "../modules/payments/payments.controller.js";
 import { paymentsDocs } from "../modules/payments/payments.routes.js";
 import { vendorPaymentsController } from "../modules/vendor-payments/vendor-payments.controller.js";
 import { vendorPaymentsDocs } from "../modules/vendor-payments/vendor-payments.routes.js";
+import { xeniaPayRouter } from "../modules/xenia-pay/xenia-pay.routes.js";
 import type { RouteDefinition } from "../shared/http/route.js";
 
 /**
@@ -44,5 +45,6 @@ export function legacyApi(): Router {
     .use(paymentsController)
     .use(notifyController)
     .use(ordersController)
-    .use(vendorPaymentsController);
+    .use(vendorPaymentsController)
+    .use(xeniaPayRouter());
 }
