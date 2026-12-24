@@ -701,10 +701,10 @@ function hideLeviFromPanel() {
   // The phone button is part of the header from the first paint (remembered per chat), then
   // confirmed in the background -- it no longer pops in late or blinks away and back.
   const callKey=(id)=>"levro-callok-v1:"+id;
-  const bindCallBtn=(b,conversationId)=>{ if(b.dataset.bound==="1")return; b.dataset.bound="1"; b.addEventListener("click",()=>window.startVoiceCall(conversationId)); };
+  const bindCallBtn=(b,conversationId)=>{ if(b.dataset.bound==="1")return; b.dataset.bound="1"; b.addEventListener("click",()=>{ if(window.lvCallFromChat)window.lvCallFromChat(conversationId); else window.startVoiceCall(conversationId); }); };
   window.__levroCallBtnHtml=function(conversationId){
     try{ if(localStorage.getItem(callKey(conversationId))!=="1")return""; }catch(_){return"";}
-    return `<button id="chatCallBtn" class="chat-header-icon-btn" type="button" title="Voice call" aria-label="Voice call" onclick="window.startVoiceCall('${conversationId}')"><i class="fa-solid fa-phone"></i></button>`;
+    return `<button id="chatCallBtn" class="chat-header-icon-btn" type="button" title="Voice call" aria-label="Voice call" onclick="window.lvCallFromChat?window.lvCallFromChat('${conversationId}'):window.startVoiceCall('${conversationId}')"><i class="fa-solid fa-phone"></i></button>`;
   };
   window.__levroInitChatCall=async function(conversationId){
     try{

@@ -13,8 +13,8 @@ function syncSystemBarColorForTheme(theme) {
 
 // The phone's own setting (dark or light), used until the person picks a theme in Settings.
 function lvSystemTheme() {
-  // Levromart's default look is black mode for everybody until they pick something else in Settings (the phone's setting is no longer followed).
-  return "black";
+  // Levromart's default look is light mode for everybody until they pick something else in Settings (the phone's setting is no longer followed).
+  return "light";
 }
 // "picked" = the person chose a theme themselves. Dark or deep black saved from before this change also counts as
 // a choice (the old default was always light, so those were picked on purpose); "medris-theme-auto" marks a theme
@@ -47,7 +47,7 @@ function setTheme(theme, auto) {
   applyAccent(currentAccentIndex);
 }
 function initTheme() {
-  // Until the person picks a theme in Settings, the app uses black mode.
+  // Until the person picks a theme in Settings, the app uses light mode.
   let saved = lvSystemTheme();
   try {
     localStorage.setItem("medris-theme-v5", "1");
