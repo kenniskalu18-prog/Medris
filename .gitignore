@@ -11,7 +11,7 @@ medris-backend/drizzle/
 medris-backend/bin/
 .antigravity/
 .DS_Store
-
+*.env
 # Claude app output folder (local only)
 Claude outputs/
 
@@ -22,3 +22,4 @@ supabase/export/
 node_modules
 .DS_Store
 .DS_Store
+medris-frontend/.env
