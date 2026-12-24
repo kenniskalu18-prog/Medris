@@ -341,7 +341,7 @@ async function navigate(view, params = {}, pushHistory = true) {
     "settings","supportRequest","suggestionReplies","wishlist","buyerOrders","myEquipmentRequests","orderHistory","orderDetail","leaveReview",
     "adminPanel","adminCarousel","adminLinkLibrary","adminDisputes","adminPayments","adminWalletHistory",
     "adminSupportRequests","adminPasswordResets","adminInventory","adminOrders","adminPeople","adminFeedback","adminUsers",
-    "adminFinance","adminCampuses","adminLog","adminMonthlyListings","adminConversations","vendorSuggestionsInbox","requestEquipment","notifications","customerFollowing","buyerProfile","adminR2Migration","adminR2Optimize"
+    "adminFinance","adminRewards","adminCampuses","adminLog","adminMonthlyListings","adminConversations","vendorSuggestionsInbox","requestEquipment","notifications","customerFollowing","buyerProfile","adminR2Migration","adminR2Optimize"
   ]);
   if (protectedRouteViews.has(view) && (!session || !profile)) {
     try {
@@ -551,6 +551,7 @@ async function navigate(view, params = {}, pushHistory = true) {
       case "adminUsers": html = await renderAdminUsers(); break;
       case "adminFinance": html = await renderAdminFinance(); break;
       case "adminCampuses": html = await window.renderAdminCampuses(); break;
+      case "adminRewards": html = await window.renderAdminRewards(); break;
       case "adminLog": html = await renderAdminLog(); break;
       case "adminAuthLogs": html = await renderAdminAuthLogs(); break;
       case "adminConversations": html = await renderAdminConversations(params.q || ""); break;

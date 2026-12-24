@@ -5,6 +5,7 @@ function isSuperAdmin() {
 
 const SUPER_ADMIN_ONLY_VIEWS = new Set([
   "adminPeople",
+  "adminRewards",
   "adminPanel",
   "adminMonthlyListings",
   "adminPasswordResets",
@@ -70,6 +71,7 @@ function adminNavHtml(active) {
     ["adminConversations", "fa-comments", "Conversations"],
     ["adminUsers", "fa-user-shield", "Admins"],
     ["adminCarousel", "fa-images", "Carousel"],
+    ["adminRewards", "fa-gift", "Rewards"],
     ["adminR2Migration", "fa-cloud-arrow-up", "Storage"],
   ].filter(([view]) => isSuperAdmin() || !SUPER_ADMIN_ONLY_VIEWS.has(view));
   const cur = items.find(([v]) => v === active) || items[0];
