@@ -4679,29 +4679,40 @@ window.lvAskCancel = async function (orderId) {
       if (!d || d.frozen) { var h = q.querySelector("#lwQuickHint"); if (h) h.remove(); return; }
     } else if (W.data) load(true).catch(function () {});
     var bal = Number(d.balance_kobo), need = Math.round(Number(total || 0) * 100), enough = need > 0 ? bal >= need : bal > 0;
+    var disc = 0, cpName = "";   // an active Levromart coupon, when this order can use one (the server decides)
+    var cq = Promise.resolve(sb.rpc("wallet_coupon_quote", { p_order_id: orderId })).then(function (r) { var x = r && r.data; if (x && x.coupon && Number(x.discount_kobo) > 0) { disc = Number(x.discount_kobo); cpName = String(x.coupon); } }).catch(function () {});
     var m = sheet("How do you want to pay?", '<button type="button" class="lw-pay" id="lwPayWallet"' + (enough ? "" : " disabled") + '><span class="lw-pay-ic w"><i class="fa-solid fa-wallet"></i></span><div><b>Levromart wallet</b><small>Balance ' + money(bal, true) + (enough ? "" : " · not enough") + (typeof d.free_order_payments_left === "number" && d.free_order_payments_left > 0 ? " · " + d.free_order_payments_left + " free payment" + (d.free_order_payments_left === 1 ? "" : "s") + " left" : "") + '</small></div><i class="fa-solid fa-chevron-right"></i></button>' +
       (enough ? "" : '<button type="button" class="lw-link" onclick="lvW3Add()"><i class="fa-solid fa-plus"></i> Add money to your wallet</button>') +
       '<button type="button" class="lw-pay" id="lwPayCard"><span class="lw-pay-ic p"><i class="fa-solid fa-credit-card"></i></span><div><b>Card, bank transfer or USSD</b><small>Through Paystack</small></div><i class="fa-solid fa-chevron-right"></i></button>' +
       '<p class="lw-err" hidden></p><p class="lv-safe-pill"><span class="lv-safe-ic">' + shieldSvg(22) + '</span> All payments are secured by Paystack.</p>');
     m.querySelector("#lwPayCard").onclick = function () { closeSheet(); paystackGo(); };
     var wb = m.querySelector("#lwPayWallet");
+    cq.then(function () {
+      if (!disc || !wb || !document.getElementById("lvW3Sheet")) return;
+      var sm = wb.querySelector("small"); if (!sm) return;
+      if (need && bal >= need - disc) { wb.disabled = false; sm.textContent = sm.textContent.replace(" · not enough", ""); }
+      sm.innerHTML += ' · <b style="color:#16a34a">Coupon −' + short(disc) + "</b>";
+    });
     if (totalP && !need) totalP.then(function (r) {
       var t = r && r.data && r.data.total_amount; if (t == null) return;
       need = Math.round(Number(t) * 100); if (bal < need && wb) { wb.disabled = true; var sm = wb.querySelector("small"); if (sm && sm.textContent.indexOf("not enough") < 0) sm.textContent += " · not enough"; }
     });
     wb.onclick = async function () {
       if (wb.disabled) return;
-      var fee = (typeof d.free_order_payments_left === "number" && d.free_order_payments_left > 0) ? 0 : (need ? window.lvWalletFee(need) : 0);   // the first 3 orders paid from the wallet are free
-      if (need && need + fee > bal) return err(m, "Your wallet balance does not cover this order and its transfer charges. Please add money or pay another way.");
-      var pin = await window.lvPinGate({ title: "Pay with wallet", rows: [["Order", short(need), 1]].concat(fee > 0 ? [["Transfer fee", short(fee) + " · charged separately after paying"]] : []), cta: "Pay " + short(need) });
+      await cq;
+      var pay = need - disc;   // what the wallet is charged after the coupon
+      var fee = (typeof d.free_order_payments_left === "number" && d.free_order_payments_left > 0) ? 0 : (pay ? window.lvWalletFee(pay) : 0);   // the first 3 orders paid from the wallet are free
+      if (need && pay + fee > bal) return err(m, "Your wallet balance does not cover this order and its transfer charges. Please add money or pay another way.");
+      var pin = await window.lvPinGate({ title: "Pay with wallet", rows: [["Order", short(need), 1]].concat(disc ? [["Coupon: " + cpName, "−" + short(disc)]] : []).concat(fee > 0 ? [["Transfer fee", short(fee) + " · charged separately after paying"]] : []), cta: "Pay " + short(pay) });
       if (!pin) return;
-      if (!(await showConfirmDialog("Pay " + short(need) + " for this order from your Levromart wallet?", { title: "Pay for this order", okLabel: "Yes, pay", cancelLabel: "No, go back" }))) return;
+      if (!(await showConfirmDialog("Pay " + short(pay) + " for this order from your Levromart wallet?" + (disc ? " Your coupon takes " + short(disc) + " off." : ""), { title: "Pay for this order", okLabel: "Yes, pay", cancelLabel: "No, go back" }))) return;
       wb.disabled = true;
       var r = await sb.rpc("wallet_pay_order", { p_order_id: orderId, p_pin: pin });
       if (r.error) { wb.disabled = false; return err(m, r.error.message || "Could not pay."); }
-      bumpBal(-(need + fee)); closeSheet(); repaint(); load(true).then(repaint);
+      var paid = Number(r.data && r.data.charged_kobo); if (!(paid > 0)) paid = pay;
+      bumpBal(-(paid + fee)); closeSheet(); repaint(); load(true).then(repaint);
       try { navigate("orderDetail", { orderId: orderId }); } catch (_) {}
-      try { window.lvTxPage({ kind: "order", title: "Payment successful", amountKobo: need, feeKobo: fee, orderId: orderId, via: "Levromart wallet" }); } catch (_) { showToast("Paid from your wallet. Thank you!", "success"); }
+      try { window.lvTxPage({ kind: "order", title: "Payment successful", amountKobo: paid, feeKobo: fee, orderId: orderId, via: "Levromart wallet" }); } catch (_) { showToast("Paid from your wallet. Thank you!", "success"); }
     };
   };
 
@@ -10760,7 +10771,7 @@ window.lvNoImageHtml = function (seed) {
     if (!coupons.length) h += '<p class="rw-note">No coupons are running right now. Check back soon.</p>';
     if (ready.length) h += '<h3 class="rw-h">Ready to use</h3>' + ready.map(function (c) {
       var pr = c.product; return '<div class="rw-card ready"><div class="rw-val">' + money(c.value_naira) + '</div><div class="rw-meta"><strong>' + esc(c.name) + "</strong><small>Expires " + esc(exp(c.expires_at)) + " · " + c.valid_days + " days from when you earned it</small>" +
-        (pr ? "<small>Works on " + esc(pr.name) + (pr.price ? ": " + money(pr.price) + " \u2192 you pay " + money(Math.max(0, pr.price - c.value_naira)) : "") + "</small>" : "") + '</div><button type="button" class="rw-btn ghost" disabled>Soon at checkout</button></div>';
+        (pr ? "<small>Works on " + esc(pr.name) + (pr.price ? ": " + money(pr.price) + " \u2192 you pay " + money(Math.max(0, pr.price - c.value_naira)) : "") + "</small>" : "") + '</div><small>Pay for it from your wallet at checkout and the coupon applies by itself.</small></div>';
     }).join("");
     [["Almost there", almost], ["Still to earn", later]].forEach(function (g) {
       if (!g[1].length) return;
