@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import type { Executor } from "../client.js";
 import { jsonReturning, jsonRow } from "../json.js";
 
@@ -7,6 +7,14 @@ export interface UsableCoupon {
   name: string;
   discount_kobo: string;
 }
+
+/** What a Levromart coupon took off one payment (the buyer's wallet was charged that much less). In kobo. */
+export const couponDiscountKobo = (paymentReference: SQL): SQL =>
+  sql`coalesce((select -sum(e.amount_kobo) from public.platform_wallet_entries e where e.kind = 'coupon_discount' and e.reference = 'coupon:' || ${paymentReference}), 0)`;
+
+/** The coupon money already returned to Levromart for an order (migration 0089): the shop is no longer paid it. In kobo. */
+export const couponReturnedKobo = (orderId: SQL): SQL =>
+  sql`coalesce((select sum(e.amount_kobo) from public.platform_wallet_entries e where e.order_id = ${orderId} and e.kind = 'coupon_return'), 0)`;
 
 /**
  * Levromart coupons (migrations 0083, 0084, 0087). A coupon is spent only on the Levromart shop's own order, on the one
@@ -52,5 +60,19 @@ export class CouponsRepository {
       insert into public.platform_wallet_entries (kind, amount_kobo, reference, note, vendor_id, order_id)
       values ('coupon_discount', ${-f.discountKobo}, ${f.reference}, ${f.note}, ${f.vendorId}::uuid, ${f.orderId}::uuid)
       on conflict do nothing`);
+  }
+
+  /**
+   * The order was fully refunded, so the shop is not paid: the coupon's share goes back into Levromart's wallet, once per
+   * payment. False when it was already returned.
+   */
+  async returnCost(f: { amountKobo: number; paymentReference: string; vendorId: string | null; orderId: string }): Promise<boolean> {
+    const rows = await jsonReturning<{ id: string }>(
+      this.db,
+      sql`insert into public.platform_wallet_entries (kind, amount_kobo, reference, note, vendor_id, order_id)
+          values ('coupon_return', ${f.amountKobo}, ${"coupon_return:" + f.paymentReference}, 'Coupon on a refunded order', ${f.vendorId}::uuid, ${f.orderId}::uuid)
+          on conflict do nothing returning id`,
+    );
+    return rows.length > 0;
   }
 }

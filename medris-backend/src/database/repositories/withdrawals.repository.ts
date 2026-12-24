@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Executor } from "../client.js";
 import { jsonReturning, jsonRow, jsonRows } from "../json.js";
+import { couponReturnedKobo } from "./coupons.repository.js";
 import { payoutCommissionKobo } from "./vendor-payouts.repository.js";
 
 /** The marker on a payout row that is waiting for the shop to withdraw it (migration 0017). */
@@ -91,6 +92,7 @@ export class WithdrawalsRepository {
                    coalesce((select round(sum(pay.amount) * 100) from public.payments pay where pay.order_id = p.order_id and pay.status = 'paid' and pay.method = 'card' and pay.provider_reference like 'lvm\_ord\_%' and pay.payment_type::text <> 'deposit'), 0)
                    - ${payoutCommissionKobo(sql`p.order_id`)}
                    - coalesce((select sum(r.amount_kobo) from public.paystack_refunds r where r.order_id = p.order_id and r.status <> 'failed'), 0)
+                   - ${couponReturnedKobo(sql`p.order_id`)}
                  )::text as net_kobo,
                  (${payoutCommissionKobo(sql`p.order_id`)})::bigint as commission_kobo,
                  exists (select 1 from public.disputes d where d.order_id = p.order_id and d.status = 'open') as disputed
@@ -184,6 +186,7 @@ export class WithdrawalsRepository {
                    coalesce((select round(sum(pay.amount) * 100) from public.payments pay where pay.order_id = p.order_id and pay.status = 'paid' and pay.method = 'card' and pay.provider_reference like 'lvm\_ord\_%' and pay.payment_type::text <> 'deposit'), 0)
                    - ${payoutCommissionKobo(sql`p.order_id`)}
                    - coalesce((select sum(r.amount_kobo) from public.paystack_refunds r where r.order_id = p.order_id and r.status <> 'failed'), 0)
+                   - ${couponReturnedKobo(sql`p.order_id`)}
                  )::text as net_kobo,
                  (${payoutCommissionKobo(sql`p.order_id`)})::bigint as commission_kobo
           from public.vendor_payouts p
