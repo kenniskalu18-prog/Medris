@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Executor } from "../client.js";
 import { jsonRow, jsonRows } from "../json.js";
+import { couponDiscountKobo } from "./coupons.repository.js";
 
 export interface RefundOrder {
   id: string;
@@ -13,6 +14,7 @@ export interface RefundOrder {
 export interface PaidPayment {
   reference: string;
   net_kobo: string;
+  coupon_kobo: string;
   refunded_kobo: string;
 }
 export interface RefundWork {
@@ -44,21 +46,34 @@ export class PaystackRefundsRepository {
     return jsonRow(this.db, sql`select id, status from public.vendor_payouts where order_id = ${orderId} for update`);
   }
 
-  /** Each Paystack card payment on the order (newest first): what it paid for the order (never more than Paystack actually charged for that reference), and how much of that is already refunded or being refunded. */
+  /**
+   * Each payment on the order (newest first): what can be given back to the buyer for it (what was paid, never more than
+   * Paystack charged for that reference, minus Levromart's commission), and how much of that is already refunded or being
+   * refunded. When a Levromart coupon paid part of it, the buyer's part is in proportion to what their wallet was charged
+   * and the rest is the coupon's (`coupon_kobo`). The same sums as queue_paystack_refunds() (0089): change them together.
+   */
   paidPayments(orderId: string): Promise<PaidPayment[]> {
     return jsonRows<PaidPayment>(
       this.db,
-      sql`select p.provider_reference as reference, least(round(sum(p.amount) * 100) - round(coalesce((select sum(c.amount) from public.commission_charges c where c.payment_id = any(array_agg(p.id)) and c.status = 'paid'), 0) * 100), max(t.amount_kobo))::text as net_kobo,
-                 coalesce((select sum(r.amount_kobo) from public.paystack_refunds r where r.transaction_reference = p.provider_reference and r.status <> 'failed'), 0)::text as refunded_kobo
-          from public.payments p join public.paystack_transactions t on t.reference = p.provider_reference and t.status in ('success', 'partially_refunded')
-          where p.order_id = ${orderId} and p.status = 'paid' and p.method = 'card' and p.provider_reference like 'lvm\_ord\_%'
-          group by p.provider_reference order by max(p.created_at) desc`,
+      sql`select b.reference, b.buyer_net::text as net_kobo, (b.net - b.buyer_net)::text as coupon_kobo, b.refunded::text as refunded_kobo
+          from (
+            select a.*, round(a.net * (a.paid - a.coupon) / a.paid) as buyer_net
+            from (
+              select p.provider_reference as reference, max(p.created_at) as created_at, round(sum(p.amount) * 100) as paid,
+                     least(round(sum(p.amount) * 100) - round(coalesce((select sum(c.amount) from public.commission_charges c where c.payment_id = any(array_agg(p.id)) and c.status = 'paid'), 0) * 100), max(t.amount_kobo)) as net,
+                     ${couponDiscountKobo(sql`p.provider_reference`)} as coupon,
+                     coalesce((select sum(r.amount_kobo) from public.paystack_refunds r where r.transaction_reference = p.provider_reference and r.status <> 'failed'), 0) as refunded
+              from public.payments p join public.paystack_transactions t on t.reference = p.provider_reference and t.status in ('success', 'partially_refunded')
+              where p.order_id = ${orderId} and p.status = 'paid' and p.method = 'card' and p.provider_reference like 'lvm\_ord\_%'
+              group by p.provider_reference having sum(p.amount) > 0
+            ) a
+          ) b order by b.created_at desc`,
     );
   }
 
-  /** Everything the buyer paid for the order (naira to kobo), whichever way. */
+  /** Everything the buyer paid for the order (naira to kobo), whichever way; what a Levromart coupon paid is not the buyer's. */
   async grossPaidKobo(orderId: string): Promise<number> {
-    const r = await jsonRow<{ k: string }>(this.db, sql`select coalesce(round(sum(amount) * 100), 0)::text as k from public.payments where order_id = ${orderId} and status = 'paid'`);
+    const r = await jsonRow<{ k: string }>(this.db, sql`select coalesce(sum(round(p.amount * 100) - ${couponDiscountKobo(sql`p.provider_reference`)}), 0)::text as k from public.payments p where p.order_id = ${orderId} and p.status = 'paid'`);
     return Number(r?.k ?? 0);
   }
 

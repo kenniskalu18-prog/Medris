@@ -2,6 +2,7 @@ import type { DataContext, Identity } from "../../database/context.js";
 import { AccessRepository } from "../../database/repositories/access.repository.js";
 import { NotificationWriter } from "../../database/repositories/notification-writer.repository.js";
 import { creditWalletRefund, takeRefundFromShopWallet } from "../wallet/wallet.service.js";
+import { CouponsRepository } from "../../database/repositories/coupons.repository.js";
 import { PaystackRefundsRepository } from "../../database/repositories/paystack-refunds.repository.js";
 import { PaystackRejected, PaystackUnavailable, PaystackUnknownOutcome, getPaystackClient, koboToNaira, nairaToKobo } from "../../integrations/paystack/index.js";
 import { badRequest, conflict, forbidden, notFound } from "../../shared/errors/app-error.js";
@@ -14,7 +15,7 @@ const PAID_OUT = ["processing", "success", "paid_manually"];
 
 /**
  * Giving money back (issue #99). What can be refunded is what the buyer paid for the order through Paystack (Paystack's own
- * fee, which the buyer paid on top, is not refunded), minus refunds already made or under way, and nothing at all once the
+ * fee, which the buyer paid on top, and what a Levromart coupon paid are not refunded), minus refunds already made or under way, and nothing at all once the
  * vendor's payout has left. Everything is decided with the order row locked, so a refund and a payout (or two refunds)
  * can never take the same money. Paystack is called after that transaction ends, by `run()`.
  */
@@ -62,8 +63,17 @@ export class RefundsService {
       if (!Number.isInteger(wanted) || wanted <= 0) throw badRequest("Enter an amount greater than zero.");
       if (wanted > refundable) throw badRequest(`You can refund at most ${naira(refundable)} on this order.`);
 
+      // the last of the buyer's money goes back, so the shop earns nothing: the coupon's share returns to Levromart (once)
+      let couponBack = 0;
+      if (wanted === refundable) {
+        const coupons = new CouponsRepository(tx);
+        for (const p of payments) {
+          const share = Number(p.coupon_kobo);
+          if (share > 0 && (await coupons.returnCost({ amountKobo: share, paymentReference: p.reference, vendorId: order.vendor_id, orderId }))) couponBack += share;
+        }
+      }
       if (payout && payout.status === "to_wallet") {
-        const ok = await takeRefundFromShopWallet(tx, order.vendor_user_id ?? "", orderId, wanted, `refund_out:${orderId}:${await repo.nextAttempt(orderId)}`);
+        const ok = await takeRefundFromShopWallet(tx, order.vendor_user_id ?? "", orderId, wanted + couponBack, `refund_out:${orderId}:${await repo.nextAttempt(orderId)}`);
         if (!ok) throw conflict("The shop already moved this order's money into its wallet and has spent it. Getting it back is done by hand: contact the shop.");
       }
       let attempt = await repo.nextAttempt(orderId);
