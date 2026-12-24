@@ -11776,6 +11776,46 @@ html:root body .lv-allp h3{margin:0;font-size:1.25rem;font-weight:800;letter-spa
 html:root:root:root:root:root:root:root body #app .search-page-head.lv-sh-fix{position:fixed!important;top:0!important;left:0;right:0;z-index:60!important;background:var(--bg,#f5f7fa)!important;box-shadow:0 6px 18px rgba(0,0,0,.18)!important;padding-bottom:.5rem!important;animation:lvShIn .22s ease-out;transition:transform .25s ease}
 html:root:root:root:root:root:root:root body #app .search-page-head.lv-sh-fix.lv-sh-gone{transform:translateY(-110%)}
 @keyframes lvShIn{from{transform:translateY(-110%)}to{transform:none}}
+
+/* Product page: the heart, comments and share circles (they live in the top bar) sit lower, clear of the phone's own top bar,
+   and the comment count is a green badge on the corner of the comment circle instead of a number inside it */
+html:root:root:root:root:root:root body.lv-pd-top .lv-sf-hdr{position:relative!important;top:.95rem!important}
+html:root:root:root:root:root:root body.lv-pd-top .lv-sf-hdr .lv-sf-hb,html:root:root:root:root:root:root body.lv-pd-top .lv-sf-hdr .lv-sf-hb .lv-cbubble{overflow:visible!important;position:relative!important}
+html:root:root:root:root:root:root body.lv-pd-top .lv-sf-hdr .lv-ccount{position:absolute!important;top:-.55rem!important;right:-.65rem!important;left:auto!important;bottom:auto!important;transform:none!important;z-index:6;display:block;min-width:1.15rem;height:1.15rem;padding:0 .28rem;border-radius:999px;background:#0f9d6a!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:.64rem!important;font-weight:800;line-height:1.15rem;text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 2px 6px rgba(15,157,106,.5)!important}
+html:root:root:root:root:root:root body.lv-pd-top .lv-sf-hdr .lv-ccount:empty,html:root:root:root:root:root:root body.lv-pd-top .lv-sf-hdr .lv-ccount[data-zero="1"]{display:none!important}
+
+/* Browse everything: the category rows belong to the Products tab only; Services and Packages show their own list.
+   Each tab has its own colour: products green, services yellow, packages purple. */
+html:root:root:root body #app:has(.home-catalog-type-tabs .catalog-type-tab.active:not([data-tab="products"])) .pg-wrap,
+html:root:root:root body #app:has(.home-catalog-type-tabs .catalog-type-tab.active:not([data-tab="products"])) .lv-allp{display:none!important}
+html:root:root:root body #app:has(.home-catalog-type-tabs .catalog-type-tab.active:not([data-tab="products"])) #productGrid{display:grid!important}
+html:root:root:root body #app .home-catalog-type-tabs .catalog-type-tab[data-tab="products"]{--tab-color:#19c486}
+html:root:root:root body #app .home-catalog-type-tabs .catalog-type-tab[data-tab="services"]{--tab-color:#f59e0b}
+html:root:root:root body #app .home-catalog-type-tabs .catalog-type-tab[data-tab="packages"]{--tab-color:#8b5cf6}
+html:root:root:root:root body #app .home-catalog-type-tabs .catalog-type-tab.active{color:var(--tab-color)!important;box-shadow:inset 0 -3px 0 var(--tab-color)!important;border-bottom:0!important}
+html:root:root:root:root body #app .home-catalog-type-tabs .catalog-type-tab.active svg{color:var(--tab-color)!important}
+
+/* Home carousel in light mode: over a photo that is not bright, the words turn white (with a darker fade behind them) */
+html:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"]:after{background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,.08) 22%,rgba(0,0,0,.4) 50%,rgba(0,0,0,.72) 82%,var(--bg,#f5f7fa) 100%)!important}
+html:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] h2,html:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-price,html:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] p{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+html:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-tag{color:#ffd36b!important;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+html:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-b2{color:#fff!important;border-color:rgba(255,255,255,.8)!important;background:rgba(0,0,0,.2)}
+html:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-b1:not(.lvh-add){background:#fff!important;color:#10201a!important}
+
+/* Top bar: a little air between the phone's clock bar and the search bar (Android reports no safe area, so the bar used to touch it) */
+html:root:root:root body > header{padding-top:max(.5rem,env(safe-area-inset-top,0px))!important}
+html:root:root:root body{padding-top:calc(56px + env(safe-area-inset-top,0px))!important}
+
+/* Home carousel, light mode: the outline button (Add to cart) is white like the words, so it reads on the photo */
+html:root:root:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-add{color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:rgba(255,255,255,.85)!important;background:rgba(0,0,0,.45)!important}
+html:root:root:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-add svg,html:root:root:root:root:root body.lv-home-hero .lvh-s[data-tone="dark"] .lvh-add i{color:#fff!important;stroke:#fff}
+
+/* Search page on iPhone: the floating search bar sits below the phone's clock bar (it used to slide under it),
+   and the gap under the All / Products / Vendors tabs is much smaller */
+html:root:root:root:root:root:root:root:root body #app .search-page-head.lv-sh-fix{padding-top:calc(env(safe-area-inset-top,0px) + .4rem)!important;padding-bottom:.1rem!important}
+html:root:root:root:root:root:root body #app .search-page-head .search-page-filters{margin-bottom:.2rem!important}
+html:root:root:root:root:root:root body #app .search-page-head{padding-bottom:0!important}
+
 /* admin Rewards */
 .adm-rw{padding:1rem;max-width:640px;margin:0 auto}
 .adm-rw h2{margin:.2rem 0}.adm-rw-sub{color:var(--text-muted,#667);font-size:.9rem;margin:0 0 1rem}

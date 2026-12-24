@@ -8403,7 +8403,7 @@ window.lvNoImageHtml = function (seed) {
   var TUNE_TAG = /\u2063\u2063m:([a-z0-9][a-z0-9-]{0,39})$/;
   function unpackTune(row) { if (!row || row.music_id || typeof row.caption !== "string") return row; var m = TUNE_TAG.exec(row.caption); if (m) { row.music_id = m[1]; row.caption = row.caption.slice(0, m.index) || null; } return row; }
   function packTune(caption, music) { if (!music) return caption; var tag = "\u2063\u2063m:" + music; return String(caption || "").slice(0, 140 - tag.length) + tag; }
-  function unseenCount() { var seen = seenMap(), mine = myVendorId(); return cache.rows.filter(function (s) { return s.vendor && s.vendor_id !== mine && followed(s.vendor_id) && !seen[s.id] && new Date(s.expires_at) > new Date(); }).length; }
+  function unseenCount() { var seen = seenMap(), mine = myVendorId(); return cache.rows.filter(function (s) { return s.vendor && s.vendor_id !== mine && followed(s.vendor_id) && !isMutedV(s.vendor_id) && !seen[s.id] && new Date(s.expires_at) > new Date(); }).length; }
   function paintNavBadge() {
     var n = unseenCount();
     document.querySelectorAll(".bottom-nav-item").forEach(function (b) {
@@ -8427,7 +8427,7 @@ window.lvNoImageHtml = function (seed) {
   }
   function groups(rows) {
     var by = {}, seen = seenMap(), mine = myVendorId();
-    rows.forEach(function (s) { if (!s.vendor) return; if (s.vendor_id !== mine && !followed(s.vendor_id)) return; var g = by[s.vendor_id] || (by[s.vendor_id] = { id: s.vendor_id, vendor: s.vendor, items: [], unseen: 0, latest: 0, own: s.vendor_id === mine }); g.items.push(s); if (!seen[s.id]) g.unseen++; g.latest = Math.max(g.latest, +new Date(s.created_at)); });
+    rows.forEach(function (s) { if (!s.vendor) return; if (s.vendor_id !== mine && !followed(s.vendor_id)) return; var g = by[s.vendor_id] || (by[s.vendor_id] = { id: s.vendor_id, vendor: s.vendor, items: [], unseen: 0, latest: 0, own: s.vendor_id === mine, muted: s.vendor_id !== mine && isMutedV(s.vendor_id) }); g.items.push(s); if (!seen[s.id]) g.unseen++; g.latest = Math.max(g.latest, +new Date(s.created_at)); });
     return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (b.own - a.own) || ((b.unseen > 0) - (a.unseen > 0)) || (b.latest - a.latest); });
   }
   function vtick(v) { return v && v.verification_status === "verified" ? ' <i class="fa-solid fa-circle-check lvst-tick" title="Verified" aria-label="Verified"></i>' : ""; }
@@ -8463,7 +8463,7 @@ window.lvNoImageHtml = function (seed) {
         (isOwn && !empty ? '<button type="button" class="lvu-plus" data-add aria-label="Add a status"><i class="fa-solid fa-plus"></i></button>' : "") + "</div>";
     }
     if (mine) h += card(own || null, true);
-    gs.filter(function (g) { return !g.own; }).forEach(function (g) { h += card(g, false); });
+    gs.filter(function (g) { return !g.own && !g.muted; }).forEach(function (g) { h += card(g, false); });
     if (gs.length) h += '<div class="lvu-card lvu-all"><button type="button" class="lvu-hit" data-page aria-label="See all updates"><i class="fa-solid fa-arrow-right"></i><b class="lvu-name">See all</b></button></div>';
     host.hidden = false; try { paintNavBadge(); } catch (_) {}
     if (!h && !drawStrip.__retry && typeof session !== "undefined" && session) { drawStrip.__retry = 1; setTimeout(function () { paintStrip(); paintNavBadge(); }, 2500); }
@@ -8500,9 +8500,9 @@ window.lvNoImageHtml = function (seed) {
     var body = el.querySelector("[data-lv-body]"), mine = myVendorId();
     var row = function (g) { var last = g.items[g.items.length - 1]; var p = last.product, ph = p && p.photos && p.photos[0]; return '<button type="button" class="lvst-li" data-open="' + E(g.id) + '"><div class="lvst-ring' + (g.unseen ? " live" : " seen") + '">' + avatar(g.vendor.logo_url, g.vendor.business_name) + '</div><div class="lvst-lt"><b>' + E(g.vendor.business_name) + vtick(g.vendor) + "</b><small>" + ago(last.created_at) + " · " + g.items.length + " update" + (g.items.length === 1 ? "" : "s") + "</small></div>" + (ph ? '<img class="lvst-th" src="' + E(ph) + '" alt="" loading="lazy">' : "") + "</button>"; };
     var paintPage = function (gs) {
-    var own = gs.filter(function (g) { return g.own; })[0], rest = gs.filter(function (g) { return !g.own; }), fresh = rest.filter(function (g) { return g.unseen; }), old = rest.filter(function (g) { return !g.unseen; });
+    var own = gs.filter(function (g) { return g.own; })[0], all = gs.filter(function (g) { return !g.own; }), rest = all.filter(function (g) { return !g.muted; }), quiet = all.filter(function (g) { return g.muted; }), fresh = rest.filter(function (g) { return g.unseen; }), old = rest.filter(function (g) { return !g.unseen; });
     body.innerHTML = (mine ? '<div class="lvst-me"><div class="lvst-ring own' + (own ? " live" : "") + '" ' + (own ? 'data-open="' + E(mine) + '"' : "") + ">" + avatar(vendor.logo_url, vendor.business_name) + '<button type="button" class="lvst-plusb" data-add aria-label="Add a status"><i class="fa-solid fa-plus"></i></button></div><div class="lvst-lt"><b>My status</b><small>' + (own ? own.items.length + " live · tap to view" : "Add a product for 24 hours") + '</small></div><button type="button" class="lvst-addbtn" data-add><i class="fa-solid fa-plus"></i> Add</button></div>' : "") +
-      (fresh.length ? '<p class="tm-label">Recent updates</p>' + fresh.map(row).join("") : "") + (old.length ? '<p class="tm-label">Viewed</p>' + old.map(row).join("") : "") +
+      (fresh.length ? '<p class="tm-label">Recent updates</p>' + fresh.map(row).join("") : "") + (old.length ? '<p class="tm-label">Viewed</p>' + old.map(row).join("") : "") + (quiet.length ? '<p class="tm-label">Muted updates</p>' + quiet.map(row).join("") : "") +
       (!rest.length ? '<div class="lvst-empty">' + NOSTATUS + '<b>No updates yet</b><span>When vendors you follow post a product, it shows here for 24 hours.</span></div>' : "");
     };
     if (cache.rows.length) paintPage(groups(cache.rows));
@@ -8523,7 +8523,11 @@ window.lvNoImageHtml = function (seed) {
   function musicById(id) { for (var i = 0; i < MUSIC.length; i++) if (MUSIC[i].id === id) return MUSIC[i]; return null; }
   function musicCatName(c) { for (var i = 0; i < MUSIC_CATS.length; i++) if (MUSIC_CATS[i][0] === c) return MUSIC_CATS[i][1]; return ""; }
   var tune = null;
-  function tuneMuted() { try { return localStorage.getItem("lvStMute") === "1"; } catch (_) { return false; } }
+  // the sound of an update cannot be switched off (like WhatsApp); a vendor's updates can be muted instead (see mutedV)
+  function tuneMuted() { return false; }
+  function mutedV() { try { return JSON.parse(localStorage.getItem("lvStMutedV") || "[]") || []; } catch (_) { return []; } }
+  function isMutedV(id) { return mutedV().indexOf(String(id)) >= 0; }
+  function setMutedV(id, on) { var a = mutedV().filter(function (x) { return x !== String(id); }); if (on) a.push(String(id)); try { localStorage.setItem("lvStMutedV", JSON.stringify(a)); } catch (_) {} }
   function tunePlay(id, muted) {
     var m = musicById(id); if (!m) return;
     if (!tune) { tune = new Audio(); tune.preload = "auto"; tune.loop = true; }
@@ -8688,7 +8692,7 @@ window.lvNoImageHtml = function (seed) {
   }
   function openMenu(s, own) {
     var it = function (a, ic, t, cls) { return '<button type="button" role="menuitem" data-m="' + a + '" class="' + (cls || "") + '"><b class="lvst-mi"><i class="' + ic + '"></i></b><span>' + t + "</span></button>"; };
-    var h = (own ? it("views", "fa-regular fa-eye", "Viewers") : it("shop", "fa-solid fa-store", "Visit shop")) + it("share", "fa-solid fa-share-nodes", "Share") + it("copy", "fa-regular fa-copy", "Copy link") + (own ? it("del", "fa-regular fa-trash-can", "Delete status", "danger") : "");
+    var h = (own ? it("views", "fa-regular fa-eye", "Viewers") : it("shop", "fa-solid fa-store", "Visit shop")) + it("share", "fa-solid fa-share-nodes", "Share") + it("copy", "fa-regular fa-copy", "Copy link") + (own ? "" : it("mute", "fa-solid fa-bell-slash", isMutedV(s.vendor_id) ? "Unmute updates" : "Mute updates")) + (own ? it("del", "fa-regular fa-trash-can", "Delete status", "danger") : "");
     layer("sheet", '<span class="lvst-handle"></span><div class="lvst-ml" role="menu">' + h + "</div>");
   }
   function confirmDelete(s) {
@@ -8757,6 +8761,7 @@ window.lvNoImageHtml = function (seed) {
       var m = t.closest("[data-m]");
       if (m) {
         var a = m.getAttribute("data-m"); if (a === "cancel") { closeLayers(); return; }
+        if (a === "mute") { var mv = !isMutedV(s.vendor_id); setMutedV(s.vendor_id, mv); closeLayers(); try { paintStrip(); paintNavBadge(); } catch (_) {} showToast(mv ? "Updates from this shop are muted. You can find them under Muted updates." : "Updates from this shop are back.", "success"); return; }
         if (a === "views") { openViewers(s); return; }
         if (a === "del") { confirmDelete(s); return; }
         if (a === "really") { var b = m; b.disabled = true; await deleteStatus(s); return; }
@@ -8799,7 +8804,7 @@ window.lvNoImageHtml = function (seed) {
     var markup = '<div class="lvst-stage">' + '<div class="lvst-media"><div class="lvst-bg lvst-a-' + anim + '" style="background-image:url(' + E(ph || "") + ')"></div></div><div class="lvst-shade"></div>' +
       '<div class="lvst-bars">' + g.items.map(function (_, k) { return '<i class="' + (k < V.i ? "d" : k === V.i ? "run" : "") + '">' + (k === V.i ? "<b></b>" : "") + "</i>"; }).join("") + "</div>" +
       '<div class="lvst-top"><button type="button" class="lvst-shop" data-shop aria-label="Open ' + E(g.vendor.business_name) + '\'s shop">' + avatar(g.vendor.logo_url, g.vendor.business_name, "lvst-av sm") + '<span class="lvst-who"><b>' + E(g.vendor.business_name) + vtick(g.vendor) + "</b><small>" + ago(s.created_at) + '</small>' + (mu ? '<small class="lvst-song"><i class="fa-solid fa-music"></i> ' + E(mu.name) + '</small>' : "") + '</span></button><button type="button" class="lvst-ib" data-dots aria-label="More options" aria-haspopup="menu"><i class="fa-solid fa-ellipsis-vertical"></i></button></div>' +
-      (mu ? musicPill(mu) : "") + '<button type="button" class="lvst-tap l" data-p aria-label="Previous"></button><button type="button" class="lvst-tap r" data-n aria-label="Next"></button>' +
+      "" + '<button type="button" class="lvst-tap l" data-p aria-label="Previous"></button><button type="button" class="lvst-tap r" data-n aria-label="Next"></button>' +
       '<div class="lvst-bottom"><div class="lvst-card' + (anim === "advert" ? " lvst-adv" : "") + '">' + (s.caption ? '<p class="lvst-cap">' + E(s.caption) + "</p>" : "") + '<div class="lvst-line"><h4>' + E(gone ? "This product is no longer available" : p.name) + "</h4>" + (price && !gone ? '<div class="lvst-pr">' + price + "</div>" : "") + "</div>" + acts + "</div>" + like + "</div></div>";
     if (oldStage) cubeSwap(markup, oldStage, cubeDir, cubeKind); else { V.el.innerHTML = markup; V.stage = V.el.firstChild; }
     V.ready = false;
@@ -8827,17 +8832,24 @@ window.lvNoImageHtml = function (seed) {
     } catch (_) { var b2 = document.getElementById("lvStLike"); if (b2) setLiked(b2, !!on); showToast("Could not save that. Try again.", "error"); }
   }
   // the shop's own "who viewed" sheet: the count and a list of people (picture, name, when)
+  var viewersCache = {};
   async function openViewers(s) {
+    var c = viewersCache[s.id] || { rows: null, liked: {}, ordered: {} }; viewersCache[s.id] = c;
     var box = layer("sheet", '<span class="lvst-handle"></span><h3>Viewers</h3><p class="lvst-sub">Who saw this update</p><div class="lvst-sl"><p class="lvst-muted">Loading…</p></div>'); if (!box) return;
-    var v = await sb.from("vendor_status_views").select("viewer_id,viewer_name,viewer_avatar,seen_at").eq("status_id", s.id).order("seen_at", { ascending: false }).limit(300);
-    var l = await sb.from("vendor_status_likes").select("user_id").eq("status_id", s.id);
-    var ordered = {};
-    try { var o = await sb.from("orders").select("buyer_id,status,created_at,order_items!inner(product_id)").eq("vendor_id", s.vendor_id).eq("order_items.product_id", s.product_id).gte("created_at", s.created_at).limit(300); ((o && o.data) || []).forEach(function (x) { if (x.status !== "cancelled") ordered[x.buyer_id] = 1; }); } catch (_) {}
-    if (!V || !box.isConnected) return;
-    var liked = {}; ((l && l.data) || []).forEach(function (x) { liked[x.user_id] = 1; });
-    var rows = (v && v.data) || [];
-    box.innerHTML = '<span class="lvst-handle"></span><h3>Viewed by ' + rows.length + "</h3>" +
-      '<div class="lvst-sl">' + (rows.length ? rows.map(function (r) { return '<div class="lvst-vr">' + avatar(r.viewer_avatar, r.viewer_name || "Someone", "lvst-av sm") + '<div class="lvst-lt"><b>' + E(r.viewer_name || "Someone") + "</b><small>" + ago(r.seen_at) + "</small></div>" + (ordered[r.viewer_id] ? '<span class="lvst-ordtag"><i class="fa-solid fa-bag-shopping"></i> Ordered</span>' : "") + (liked[r.viewer_id] ? '<i class="fa-solid fa-heart lvst-vh" aria-label="Liked"></i>' : "") + "</div>"; }).join("") : '<p class="lvst-muted">No views yet. People who open your update will show here.</p>') + "</div>";
+    function paint() {
+      if (!V || !box.isConnected || !c.rows) return;
+      var rows = c.rows;
+      box.innerHTML = '<span class="lvst-handle"></span><h3>Viewed by ' + rows.length + "</h3>" +
+        '<div class="lvst-sl">' + (rows.length ? rows.map(function (r) { return '<div class="lvst-vr">' + avatar(r.viewer_avatar, r.viewer_name || "Someone", "lvst-av sm") + '<div class="lvst-lt"><b>' + E(r.viewer_name || "Someone") + "</b><small>" + ago(r.seen_at) + "</small></div>" + (c.ordered[r.viewer_id] ? '<span class="lvst-ordtag"><i class="fa-solid fa-bag-shopping"></i> Ordered</span>' : "") + (c.liked[r.viewer_id] ? '<i class="fa-solid fa-heart lvst-vh" aria-label="Liked"></i>' : "") + "</div>"; }).join("") : '<p class="lvst-muted">No views yet. People who open your update will show here.</p>') + "</div>";
+    }
+    // what we saw last time shows straight away; the three lookups run together and fill in as each one arrives
+    paint();
+    var pv = sb.from("vendor_status_views").select("viewer_id,viewer_name,viewer_avatar,seen_at").eq("status_id", s.id).order("seen_at", { ascending: false }).limit(300);
+    var pl = sb.from("vendor_status_likes").select("user_id").eq("status_id", s.id);
+    var po = s.product_id ? sb.from("orders").select("buyer_id,status,created_at,order_items!inner(product_id)").eq("vendor_id", s.vendor_id).eq("order_items.product_id", s.product_id).gte("created_at", s.created_at).limit(300) : null;
+    Promise.resolve(pv).then(function (v) { if (v && v.data) { c.rows = v.data; paint(); } else if (!c.rows) { c.rows = []; paint(); } }).catch(function () { if (!c.rows) { c.rows = []; paint(); } });
+    Promise.resolve(pl).then(function (l) { if (l && l.data) { var m = {}; l.data.forEach(function (x) { m[x.user_id] = 1; }); c.liked = m; paint(); } }).catch(function () {});
+    if (po) Promise.resolve(po).then(function (o) { if (o && o.data) { var m = {}; o.data.forEach(function (x) { if (x.status !== "cancelled") m[x.buyer_id] = 1; }); c.ordered = m; paint(); } }).catch(function () {});
   }
 
   /* ---- Add a status (the shop's owner): one flat page. Preview and edits on top, your products in a grid underneath ---- */
@@ -9590,6 +9602,8 @@ window.lvNoImageHtml = function (seed) {
     var dark = document.documentElement.getAttribute("data-theme") === "dark" || document.documentElement.getAttribute("data-theme") === "black";
     var pageLum = dark ? 0.1 : 0.96;
     host.querySelectorAll(".lvh-s").forEach(function (s) {
+      // light mode: the words are always white over the photo (darker fade behind them), like the carousels lower down
+      if (dark) s.removeAttribute("data-tone"); else s.setAttribute("data-tone", "dark");
       var bg = s.querySelector(".lvh-bg"), m = bg && /url\(["']?([^"')]+)["']?\)/.exec(bg.style.backgroundImage || ""); if (!m) return;
       var set = function (lum) { s.style.setProperty("--lvh-tc", lum > 0.5 ? "#1c2b52" : "#ffd36b"); };
       set(pageLum);
@@ -9600,6 +9614,8 @@ window.lvNoImageHtml = function (seed) {
           var d = x.getImageData(0, 8, 24, 10).data, sum = 0, n = 0;
           for (var i = 0; i < d.length; i += 4) { sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; n++; }
           set(0.4 * (sum / Math.max(1, n)) + 0.6 * pageLum);   // the photo fades into the page colour under the text
+          // in light mode, a photo that is not bright gets white text on a darker fade, so the words always read
+          if (dark) s.removeAttribute("data-tone"); else s.setAttribute("data-tone", "dark");
         } catch (_) {}
       };
       im.src = m[1];
@@ -10519,7 +10535,7 @@ window.lvNoImageHtml = function (seed) {
       try { return await orig.apply(this, arguments); }
       finally { busy[name] = 0; if (el) { el.classList.remove("lv-busy"); el.removeAttribute("aria-busy"); } }
     };
-    g.__lvGuard = 1; window[name] = g;
+    g.__lvGuard = 1; if (orig.__lvOnce) g.__lvOnce = true; window[name] = g;   // keep the repeat-order mark, or the repeat guard wraps it a second time and the second layer swallows every tap
   }
   ["buyNow", "confirmRental", "checkoutCartAll", "checkoutCartVendor", "confirmReceivedOrder"].forEach(function (n) { guard(n); });
 
@@ -11010,6 +11026,64 @@ window.lvNoImageHtml = function (seed) {
     if (Math.abs(dy) > 8 || y < 140) lastY = y;
   }
   window.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+})();
+
+/* ===== The call button inside a chat asks "phone or Levromart"; every shop must have a phone number ===== */
+(function () {
+  "use strict";
+  // The chat's phone button used to ring in Levromart straight away. Now both sides get the same choice sheet.
+  window.lvCallFromChat = async function (conversationId) {
+    if (typeof session === "undefined" || !session) { try { showLogin(); } catch (_) {} return; }
+    try {
+      var r = await sb.from("conversations").select("buyer_id,vendor_id").eq("id", conversationId).maybeSingle();
+      var c = r && r.data;
+      if (c && String(c.buyer_id) === String(session.user.id) && typeof window.lvCallVendor === "function") { window.lvCallVendor(c.vendor_id); return; }
+      if (c && typeof vendor !== "undefined" && vendor && String(c.vendor_id) === String(vendor.id) && typeof window.lvCallCustomer === "function") {
+        var o = await sb.from("orders").select("id").eq("vendor_id", c.vendor_id).eq("buyer_id", c.buyer_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (o && o.data && o.data.id) { window.lvCallCustomer(o.data.id); return; }
+      }
+    } catch (_) {}
+    window.startVoiceCall(conversationId);   // no phone number to offer: ring in Levromart as before
+  };
+
+  // A shop with no phone number is asked for one, again and again, until it adds it. "I'll do it later" only waits a few minutes.
+  var asking = false, snoozeUntil = 0, SNOOZE_MS = 10 * 60 * 1000;
+  function needsPhone() {
+    if (typeof session === "undefined" || !session || !session.user) return false;
+    if (typeof vendor === "undefined" || !vendor || !vendor.id) return false;
+    return !String(vendor.phone || "").replace(/\D/g, "");
+  }
+  function ask() {
+    asking = true;
+    var m = document.createElement("div"); m.id = "lvVphModal"; m.className = "lv-dlg-back";
+    m.innerHTML = '<div class="lv-dlg" role="dialog" aria-modal="true" aria-label="Add your phone number">'
+      + '<span class="lv-dlg-ic"><i class="fa-solid fa-phone"></i></span><h3>Add your phone number</h3>'
+      + '<p>Every shop on Levromart needs a phone number. Customers use it to call you about their orders.</p>'
+      + '<label class="lv-dlg-field"><i class="fa-solid fa-phone"></i><input id="lvVphInput" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 08012345678" /></label>'
+      + '<div id="lvVphErr" class="error-text hidden"></div>'
+      + '<div class="lv-dlg-act"><button type="button" class="lv-dlg-btn soft" id="lvVphLater"><i class="fa-regular fa-clock"></i> I\'ll do it later</button>'
+      + '<button type="button" class="lv-dlg-btn go" id="lvVphSave"><i class="fa-solid fa-check"></i> Save</button></div></div>';
+    document.body.appendChild(m);
+    function close() { m.remove(); asking = false; }
+    document.getElementById("lvVphLater").onclick = function () { snoozeUntil = Date.now() + SNOOZE_MS; close(); };
+    document.getElementById("lvVphSave").onclick = async function () {
+      var err = document.getElementById("lvVphErr");
+      var n = String(document.getElementById("lvVphInput").value || "").trim().replace(/[\s().-]/g, "");
+      if (!/^\+?\d{10,15}$/.test(n)) { err.textContent = "Please enter a valid phone number."; err.classList.remove("hidden"); return; }
+      var res = await sb.from("vendors").update({ phone: n }).eq("id", vendor.id);
+      if (res.error) { err.textContent = res.error.message; err.classList.remove("hidden"); return; }
+      vendor.phone = n; close();
+      try { showToast("Saved. Customers can now call you.", "success"); } catch (_) {}
+    };
+  }
+  function maybeAsk() {
+    if (asking || Date.now() < snoozeUntil || !needsPhone()) return;
+    if (document.querySelector(".lv-dlg-back,.levromart-payout-gate-backdrop,.modal:not(.hidden),#lvCallSheet")) return;   // never on top of another pop-up
+    ask();
+  }
+  new MutationObserver(function () { setTimeout(maybeAsk, 900); }).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  setTimeout(maybeAsk, 3500);
+  setInterval(maybeAsk, 15000);
 })();
 
 /* ===== Admin "Rewards": create and manage Levromart coupons (needs migration 0083). Admin only (RLS enforces it). ===== */

@@ -1,0 +1,15 @@
+{
+  "name": "The Class Representative's Handbook",
+  "short_name": "Class Rep Book",
+  "description": "A beginner's guide to leading with honesty, service and dedication, by Kennis Dede.",
+  "start_url": "/handbook/",
+  "scope": "/handbook/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b7bc0",
+  "theme_color": "#2b7bc0",
+  "icons": [
+    { "src": "/handbook/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/handbook/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
