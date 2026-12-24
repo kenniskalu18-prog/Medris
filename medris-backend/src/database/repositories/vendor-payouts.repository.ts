@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import type { Executor } from "../client.js";
 import { jsonReturning, jsonRow, jsonRows } from "../json.js";
+import { couponReturnedKobo } from "./coupons.repository.js";
 
 /** The last_error of a payout Paystack refused for lack of balance (it waits, then is tried again). */
 export const BALANCE_TOO_LOW = "Paystack balance too low";
@@ -95,9 +96,9 @@ export class VendorPayoutsRepository {
     return Number(r?.k ?? 0);
   }
 
-  /** Refunds made or under way on the order, in kobo (a failed refund did not leave Levromart). */
+  /** Refunds made or under way on the order, and coupon money returned to Levromart, in kobo (a failed refund did not leave Levromart). */
   async refundedKobo(orderId: string): Promise<number> {
-    const r = await jsonRow<{ k: string }>(this.db, sql`select coalesce(sum(amount_kobo), 0)::text as k from public.paystack_refunds where order_id = ${orderId} and status <> 'failed'`);
+    const r = await jsonRow<{ k: string }>(this.db, sql`select (coalesce(sum(amount_kobo), 0) + ${couponReturnedKobo(sql`${orderId}::uuid`)})::text as k from public.paystack_refunds where order_id = ${orderId} and status <> 'failed'`);
     return Number(r?.k ?? 0);
   }
 
